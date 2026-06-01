@@ -1,10 +1,11 @@
-# [Project name]
+# نظام إدارة مؤسسة خيرية
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+منصة ويب متكاملة لإدارة مؤسسة خيرية تشمل تسجيل المستفيدين وإدارة الشعب والمساعدات والشكاوى والتقارير.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 8080)
+- `pnpm --filter @workspace/charity-app run dev` — run the frontend (port 22665)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
@@ -14,31 +15,54 @@ _Replace the heading above with the project's name, and this line with one sente
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
+- API: Express 5 + cookie-parser (session auth)
 - DB: PostgreSQL + Drizzle ORM
+- Frontend: React + Vite + shadcn/ui + Tailwind CSS (RTL Arabic, Cairo font)
+- Charts: Recharts
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — OpenAPI spec (source of truth)
+- `lib/db/src/schema/` — Drizzle table definitions (branches, users, beneficiaries, assistances, complaints, notes, children, patients, injured, sessions)
+- `artifacts/api-server/src/routes/` — Express route handlers
+- `artifacts/api-server/src/lib/auth.ts` — Session auth (SHA-256 password hash, cookie-based sessions)
+- `artifacts/charity-app/src/` — React frontend
+
+## Default Credentials
+
+- **Admin**: username `admin`, password `admin123`
+- **Branch managers**: `branch1`–`branch7`, password `branch123` (each assigned to their respective neighborhood branch)
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Session-based auth using `session_token` cookie (7-day expiry)
+- Password hashed with SHA-256 + fixed salt (simple; upgrade to bcrypt for production)
+- Branch managers are scoped to their branch — cannot see other branches' data
+- Public endpoints: beneficiary registration, lookup by national ID, complaints submission
+- File numbers auto-generated as `BEN-{timestamp}-{random}`
+- Pagination on beneficiary list (default 20 per page)
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Beneficiaries** can register, inquire about their file status, and submit complaints
+- **Branch Managers** (7 branches for 7 Gaza neighborhoods) manage their branch's beneficiaries, record assistance, add notes, and handle complaints
+- **Admins** have full access: all branches, all data, user management, reports, Excel export
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Full Arabic RTL interface (Cairo font)
+- No emojis in the UI
+- 7 branches correspond to Gaza neighborhoods: حي الزهور، النصر والفاروق، النور والإيمان، أبو بكر، شهداء الشاطئ، أحمد ياسين، الساحل
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Always run codegen after modifying `lib/api-spec/openapi.yaml`
+- `pnpm --filter @workspace/db run push` needed after schema changes
+- CORS is configured with `credentials: true` — required for cookie-based auth
+- The `beneficiaries/lookup` endpoint is public (no auth required)
 
 ## Pointers
 

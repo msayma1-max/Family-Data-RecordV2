@@ -1,22 +1,32 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Charity Management System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: beneficiaries
+  - name: branches
+  - name: users
+  - name: assistances
+  - name: assistance-types
+  - name: complaints
+  - name: notes
+  - name: children
+  - name: patients
+  - name: injured
+  - name: reports
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +34,786 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # Auth
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+
+  # Beneficiaries
+  /beneficiaries:
+    get:
+      operationId: listBeneficiaries
+      tags: [beneficiaries]
+      summary: List beneficiaries
+      parameters:
+        - name: branchId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: search
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: status
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: socialStatus
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: hasReceivedAid
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: page
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: limit
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: List of beneficiaries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeneficiaryListResponse"
+
+    post:
+      operationId: createBeneficiary
+      tags: [beneficiaries]
+      summary: Register new beneficiary
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeneficiaryInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Beneficiary"
+
+  /beneficiaries/lookup:
+    get:
+      operationId: lookupBeneficiary
+      tags: [beneficiaries]
+      summary: Lookup beneficiary by national ID (public)
+      parameters:
+        - name: nationalId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Beneficiary info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeneficiaryPublic"
+        "404":
+          description: Not found
+
+  /beneficiaries/{id}:
+    get:
+      operationId: getBeneficiary
+      tags: [beneficiaries]
+      summary: Get beneficiary by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Beneficiary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Beneficiary"
+        "404":
+          description: Not found
+
+    patch:
+      operationId: updateBeneficiary
+      tags: [beneficiaries]
+      summary: Update beneficiary
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeneficiaryUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Beneficiary"
+
+    delete:
+      operationId: deleteBeneficiary
+      tags: [beneficiaries]
+      summary: Delete beneficiary
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /beneficiaries/{id}/transfer:
+    post:
+      operationId: transferBeneficiary
+      tags: [beneficiaries]
+      summary: Transfer beneficiary to another branch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransferInput"
+      responses:
+        "200":
+          description: Transferred
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Beneficiary"
+
+  # Branches
+  /branches:
+    get:
+      operationId: listBranches
+      tags: [branches]
+      summary: List all branches
+      responses:
+        "200":
+          description: List of branches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Branch"
+
+    post:
+      operationId: createBranch
+      tags: [branches]
+      summary: Create branch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BranchInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branch"
+
+  /branches/{id}:
+    patch:
+      operationId: updateBranch
+      tags: [branches]
+      summary: Update branch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BranchUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branch"
+
+  # Users
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List users
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    patch:
+      operationId: updateUser
+      tags: [users]
+      summary: Update user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Assistances
+  /assistances:
+    get:
+      operationId: listAssistances
+      tags: [assistances]
+      summary: List assistances
+      parameters:
+        - name: beneficiaryId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: List of assistances
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Assistance"
+
+    post:
+      operationId: createAssistance
+      tags: [assistances]
+      summary: Record assistance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistanceInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assistance"
+
+  /assistances/{id}:
+    delete:
+      operationId: deleteAssistance
+      tags: [assistances]
+      summary: Delete assistance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Assistance Types
+  /assistance-types:
+    get:
+      operationId: listAssistanceTypes
+      tags: [assistance-types]
+      summary: List assistance types
+      responses:
+        "200":
+          description: List of types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssistanceType"
+
+    post:
+      operationId: createAssistanceType
+      tags: [assistance-types]
+      summary: Create assistance type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistanceTypeInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistanceType"
+
+  /assistance-types/{id}:
+    delete:
+      operationId: deleteAssistanceType
+      tags: [assistance-types]
+      summary: Delete assistance type
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Complaints
+  /complaints:
+    get:
+      operationId: listComplaints
+      tags: [complaints]
+      summary: List complaints
+      parameters:
+        - name: branchId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: status
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: List of complaints
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Complaint"
+
+    post:
+      operationId: createComplaint
+      tags: [complaints]
+      summary: Submit complaint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComplaintInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Complaint"
+
+  /complaints/{id}:
+    patch:
+      operationId: updateComplaint
+      tags: [complaints]
+      summary: Update complaint status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComplaintUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Complaint"
+
+  # Notes
+  /notes:
+    get:
+      operationId: listNotes
+      tags: [notes]
+      summary: List notes for a beneficiary
+      parameters:
+        - name: beneficiaryId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of notes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Note"
+
+    post:
+      operationId: createNote
+      tags: [notes]
+      summary: Add note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoteInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+
+  # Children
+  /children:
+    get:
+      operationId: listChildren
+      tags: [children]
+      summary: List children for a beneficiary
+      parameters:
+        - name: beneficiaryId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of children
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Child"
+
+    post:
+      operationId: createChild
+      tags: [children]
+      summary: Add child
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChildInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Child"
+
+  /children/{id}:
+    delete:
+      operationId: deleteChild
+      tags: [children]
+      summary: Delete child
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Patients
+  /patients:
+    get:
+      operationId: listPatients
+      tags: [patients]
+      summary: List patients for a beneficiary
+      parameters:
+        - name: beneficiaryId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of patients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Patient"
+
+    post:
+      operationId: createPatient
+      tags: [patients]
+      summary: Add patient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatientInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+
+  /patients/{id}:
+    delete:
+      operationId: deletePatient
+      tags: [patients]
+      summary: Delete patient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Injured
+  /injured:
+    get:
+      operationId: listInjured
+      tags: [injured]
+      summary: List injured for a beneficiary
+      parameters:
+        - name: beneficiaryId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of injured
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Injured"
+
+    post:
+      operationId: createInjured
+      tags: [injured]
+      summary: Add injured
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InjuredInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Injured"
+
+  /injured/{id}:
+    delete:
+      operationId: deleteInjured
+      tags: [injured]
+      summary: Delete injured
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Reports / Stats
+  /reports/dashboard:
+    get:
+      operationId: getDashboardStats
+      tags: [reports]
+      summary: Dashboard statistics
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /reports/branch-stats:
+    get:
+      operationId: getBranchStats
+      tags: [reports]
+      summary: Per-branch beneficiary counts
+      responses:
+        "200":
+          description: Branch stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BranchStat"
+
+  /reports/social-stats:
+    get:
+      operationId: getSocialStats
+      tags: [reports]
+      summary: Stats by social status
+      responses:
+        "200":
+          description: Social stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SocialStat"
+
+  /reports/assistance-stats:
+    get:
+      operationId: getAssistanceStats
+      tags: [reports]
+      summary: Stats on assistances by type
+      responses:
+        "200":
+          description: Assistance stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssistanceStat"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +821,573 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, username, role, createdAt]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        name:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [admin, branch_manager, beneficiary]
+        branchId:
+          type: ["integer", "null"]
+        branchName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    UserInput:
+      type: object
+      required: [username, password, role]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [admin, branch_manager, beneficiary]
+        branchId:
+          type: ["integer", "null"]
+
+    UserUpdate:
+      type: object
+      properties:
+        name:
+          type: ["string", "null"]
+        password:
+          type: ["string", "null"]
+        role:
+          type: ["string", "null"]
+        branchId:
+          type: ["integer", "null"]
+
+    Branch:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        beneficiaryCount:
+          type: integer
+        createdAt:
+          type: string
+
+    BranchInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+
+    BranchUpdate:
+      type: object
+      properties:
+        name:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+
+    Beneficiary:
+      type: object
+      required: [id, fileNumber, fullName, nationalId, phone, branchId, status, createdAt]
+      properties:
+        id:
+          type: integer
+        fileNumber:
+          type: string
+        fullName:
+          type: string
+        nationalId:
+          type: string
+        phone:
+          type: string
+        dateOfBirth:
+          type: ["string", "null"]
+        gender:
+          type: ["string", "null"]
+        socialStatus:
+          type: ["string", "null"]
+        familyMembersCount:
+          type: ["integer", "null"]
+        spouseName:
+          type: ["string", "null"]
+        spouseNationalId:
+          type: ["string", "null"]
+        spouseDateOfBirth:
+          type: ["string", "null"]
+        residencyStatus:
+          type: ["string", "null"]
+        originalArea:
+          type: ["string", "null"]
+        originalAddress:
+          type: ["string", "null"]
+        currentNeighborhood:
+          type: ["string", "null"]
+        housingType:
+          type: ["string", "null"]
+        propertyDamage:
+          type: ["string", "null"]
+        branchId:
+          type: integer
+        branchName:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, approved, rejected, active]
+        assistanceCount:
+          type: integer
+        lastAssistanceDate:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    BeneficiaryInput:
+      type: object
+      required: [fullName, nationalId, phone, branchId]
+      properties:
+        fullName:
+          type: string
+        nationalId:
+          type: string
+        phone:
+          type: string
+        dateOfBirth:
+          type: ["string", "null"]
+        gender:
+          type: ["string", "null"]
+        socialStatus:
+          type: ["string", "null"]
+        familyMembersCount:
+          type: ["integer", "null"]
+        spouseName:
+          type: ["string", "null"]
+        spouseNationalId:
+          type: ["string", "null"]
+        spouseDateOfBirth:
+          type: ["string", "null"]
+        residencyStatus:
+          type: ["string", "null"]
+        originalArea:
+          type: ["string", "null"]
+        originalAddress:
+          type: ["string", "null"]
+        currentNeighborhood:
+          type: ["string", "null"]
+        housingType:
+          type: ["string", "null"]
+        propertyDamage:
+          type: ["string", "null"]
+        branchId:
+          type: integer
+        notes:
+          type: ["string", "null"]
+
+    BeneficiaryUpdate:
+      type: object
+      properties:
+        fullName:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        dateOfBirth:
+          type: ["string", "null"]
+        gender:
+          type: ["string", "null"]
+        socialStatus:
+          type: ["string", "null"]
+        familyMembersCount:
+          type: ["integer", "null"]
+        spouseName:
+          type: ["string", "null"]
+        spouseNationalId:
+          type: ["string", "null"]
+        spouseDateOfBirth:
+          type: ["string", "null"]
+        residencyStatus:
+          type: ["string", "null"]
+        originalArea:
+          type: ["string", "null"]
+        originalAddress:
+          type: ["string", "null"]
+        currentNeighborhood:
+          type: ["string", "null"]
+        housingType:
+          type: ["string", "null"]
+        propertyDamage:
+          type: ["string", "null"]
+        status:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    BeneficiaryPublic:
+      type: object
+      required: [fullName, fileNumber, branchName, status, assistanceCount]
+      properties:
+        fullName:
+          type: string
+        fileNumber:
+          type: string
+        branchName:
+          type: string
+        status:
+          type: string
+        assistanceCount:
+          type: integer
+        lastAssistanceDate:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    BeneficiaryListResponse:
+      type: object
+      required: [data, total, page, limit]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Beneficiary"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    TransferInput:
+      type: object
+      required: [branchId]
+      properties:
+        branchId:
+          type: integer
+
+    Assistance:
+      type: object
+      required: [id, beneficiaryId, typeId, typeName, date, createdAt]
+      properties:
+        id:
+          type: integer
+        beneficiaryId:
+          type: integer
+        beneficiaryName:
+          type: ["string", "null"]
+        typeId:
+          type: integer
+        typeName:
+          type: string
+        value:
+          type: ["string", "null"]
+        donorOrg:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        date:
+          type: string
+        createdAt:
+          type: string
+
+    AssistanceInput:
+      type: object
+      required: [beneficiaryId, typeId, date]
+      properties:
+        beneficiaryId:
+          type: integer
+        typeId:
+          type: integer
+        value:
+          type: ["string", "null"]
+        donorOrg:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        date:
+          type: string
+
+    AssistanceType:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        createdAt:
+          type: string
+
+    AssistanceTypeInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+
+    Complaint:
+      type: object
+      required: [id, beneficiaryId, title, body, status, createdAt]
+      properties:
+        id:
+          type: integer
+        beneficiaryId:
+          type: integer
+        beneficiaryName:
+          type: ["string", "null"]
+        branchId:
+          type: ["integer", "null"]
+        title:
+          type: string
+        body:
+          type: string
+        status:
+          type: string
+          enum: [new, in_progress, closed]
+        createdAt:
+          type: string
+
+    ComplaintInput:
+      type: object
+      required: [beneficiaryId, title, body]
+      properties:
+        beneficiaryId:
+          type: integer
+        title:
+          type: string
+        body:
+          type: string
+
+    ComplaintUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [new, in_progress, closed]
+
+    Note:
+      type: object
+      required: [id, beneficiaryId, content, createdAt]
+      properties:
+        id:
+          type: integer
+        beneficiaryId:
+          type: integer
+        content:
+          type: string
+        authorName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    NoteInput:
+      type: object
+      required: [beneficiaryId, content]
+      properties:
+        beneficiaryId:
+          type: integer
+        content:
+          type: string
+
+    Child:
+      type: object
+      required: [id, beneficiaryId, name, createdAt]
+      properties:
+        id:
+          type: integer
+        beneficiaryId:
+          type: integer
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        dateOfBirth:
+          type: ["string", "null"]
+        guardianName:
+          type: ["string", "null"]
+        guardianNationalId:
+          type: ["string", "null"]
+        guardianPhone:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ChildInput:
+      type: object
+      required: [beneficiaryId, name]
+      properties:
+        beneficiaryId:
+          type: integer
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        dateOfBirth:
+          type: ["string", "null"]
+        guardianName:
+          type: ["string", "null"]
+        guardianNationalId:
+          type: ["string", "null"]
+        guardianPhone:
+          type: ["string", "null"]
+
+    Patient:
+      type: object
+      required: [id, beneficiaryId, name, createdAt]
+      properties:
+        id:
+          type: integer
+        beneficiaryId:
+          type: integer
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        condition:
+          type: ["string", "null"]
+        needs:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    PatientInput:
+      type: object
+      required: [beneficiaryId, name]
+      properties:
+        beneficiaryId:
+          type: integer
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        condition:
+          type: ["string", "null"]
+        needs:
+          type: ["string", "null"]
+
+    Injured:
+      type: object
+      required: [id, beneficiaryId, name, createdAt]
+      properties:
+        id:
+          type: integer
+        beneficiaryId:
+          type: integer
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        injuryDate:
+          type: ["string", "null"]
+        injuryType:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    InjuredInput:
+      type: object
+      required: [beneficiaryId, name]
+      properties:
+        beneficiaryId:
+          type: integer
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        injuryDate:
+          type: ["string", "null"]
+        injuryType:
+          type: ["string", "null"]
+
+    DashboardStats:
+      type: object
+      required: [totalBeneficiaries, totalBranches, totalAssistances, totalComplaints, pendingFiles, activeFiles, newComplaintsCount, recentAssistances]
+      properties:
+        totalBeneficiaries:
+          type: integer
+        totalBranches:
+          type: integer
+        totalAssistances:
+          type: integer
+        totalComplaints:
+          type: integer
+        pendingFiles:
+          type: integer
+        activeFiles:
+          type: integer
+        newComplaintsCount:
+          type: integer
+        recentAssistances:
+          type: integer
+
+    BranchStat:
+      type: object
+      required: [branchId, branchName, count]
+      properties:
+        branchId:
+          type: integer
+        branchName:
+          type: string
+        count:
+          type: integer
+        pendingCount:
+          type: integer
+        activeCount:
+          type: integer
+
+    SocialStat:
+      type: object
+      required: [socialStatus, count]
+      properties:
+        socialStatus:
+          type: string
+        count:
+          type: integer
+
+    AssistanceStat:
+      type: object
+      required: [typeName, count]
+      properties:
+        typeName:
+          type: string
+        count:
+          type: integer
