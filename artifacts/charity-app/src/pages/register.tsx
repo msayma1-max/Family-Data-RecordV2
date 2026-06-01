@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
-import { useCreateBeneficiary, useCreateChild, useCreatePatient, useCreateInjured, useListBranches } from "@workspace/api-client-react";
+import { useCreateBeneficiary, useCreateChild, useCreatePatient, useCreateInjured } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,13 +10,22 @@ import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { ArrowRight, CheckCircle2, Plus, Trash2 } from "lucide-react";
 
-type Child = { name: string; nationalId: string; dateOfBirth: string };
+const NEIGHBORHOODS: { id: number; name: string }[] = [
+  { id: 1, name: "حي الزهور" },
+  { id: 2, name: "حي النصر والفاروق" },
+  { id: 3, name: "حي النور والإيمان" },
+  { id: 4, name: "حي أبو بكر" },
+  { id: 5, name: "حي شهداء الشاطئ" },
+  { id: 6, name: "حي أحمد ياسين" },
+  { id: 7, name: "حي الساحل" },
+];
+
+type Child = { name: string; nationalId: string; dateOfBirth: string; guardianName: string; guardianNationalId: string; guardianPhone: string };
 type Patient = { name: string; nationalId: string; phone: string; condition: string; needs: string };
 type Injured = { name: string; nationalId: string; phone: string; injuryDate: string; injuryType: string };
 
 export default function Register() {
   const { toast } = useToast();
-  const { data: branches } = useListBranches();
   const createBeneficiary = useCreateBeneficiary();
   const createChild = useCreateChild();
   const createPatient = useCreatePatient();
@@ -30,7 +38,7 @@ export default function Register() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [injured, setInjured] = useState<Injured[]>([]);
 
-  const emptyChild = (): Child => ({ name: "", nationalId: "", dateOfBirth: "" });
+  const emptyChild = (): Child => ({ name: "", nationalId: "", dateOfBirth: "", guardianName: "", guardianNationalId: "", guardianPhone: "" });
   const emptyPatient = (): Patient => ({ name: "", nationalId: "", phone: "", condition: "", needs: "" });
   const emptyInjured = (): Injured => ({ name: "", nationalId: "", phone: "", injuryDate: "", injuryType: "" });
 
@@ -51,7 +59,7 @@ export default function Register() {
       return;
     }
 
-    const selectedBranch = branches?.data?.find(b => b.id.toString() === selectedBranchId);
+    const selectedBranch = NEIGHBORHOODS.find(b => b.id.toString() === selectedBranchId);
     data.branchId = Number(selectedBranchId);
     data.currentNeighborhood = selectedBranch?.name ?? "";
     if (data.familyMembersCount) data.familyMembersCount = Number(data.familyMembersCount);
@@ -197,8 +205,8 @@ export default function Register() {
                     <Select value={selectedBranchId} onValueChange={setSelectedBranchId} required>
                       <SelectTrigger><SelectValue placeholder="اختر الحي / الشعبة" /></SelectTrigger>
                       <SelectContent>
-                        {branches?.data?.map(branch => (
-                          <SelectItem key={branch.id} value={branch.id.toString()}>{branch.name}</SelectItem>
+                        {NEIGHBORHOODS.map(n => (
+                          <SelectItem key={n.id} value={n.id.toString()}>{n.name}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -298,6 +306,18 @@ export default function Register() {
                       <div className="space-y-1">
                         <Label>تاريخ الميلاد</Label>
                         <Input type="date" value={child.dateOfBirth} onChange={e => updateChild(i, "dateOfBirth", e.target.value)} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>اسم ولي الأمر</Label>
+                        <Input value={child.guardianName} onChange={e => updateChild(i, "guardianName", e.target.value)} placeholder="الاسم الرباعي" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>رقم هوية ولي الأمر</Label>
+                        <Input value={child.guardianNationalId} onChange={e => updateChild(i, "guardianNationalId", e.target.value)} dir="ltr" className="text-right" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>رقم جوال ولي الأمر</Label>
+                        <Input value={child.guardianPhone} onChange={e => updateChild(i, "guardianPhone", e.target.value)} dir="ltr" className="text-right" />
                       </div>
                     </div>
                   </div>
