@@ -1,47 +1,87 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import { useCreateBeneficiary, useListBranches } from "@workspace/api-client-react";
+import { useForm, useFieldArray } from "react-hook-form";
+import { useCreateBeneficiary, useCreateChild, useCreatePatient, useCreateInjured, useListBranches } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, Plus, Trash2 } from "lucide-react";
 
-// Note: In a real app we'd add complex Zod validation. Keeping it simpler here for speed while maintaining types.
+type Child = { name: string; nationalId: string; dateOfBirth: string };
+type Patient = { name: string; nationalId: string; phone: string; condition: string; needs: string };
+type Injured = { name: string; nationalId: string; phone: string; injuryDate: string; injuryType: string };
+
 export default function Register() {
-  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { data: branches } = useListBranches();
   const createBeneficiary = useCreateBeneficiary();
-  
+  const createChild = useCreateChild();
+  const createPatient = useCreatePatient();
+  const createInjured = useCreateInjured();
+
   const [successFileNumber, setSuccessFileNumber] = useState<string | null>(null);
+  const [selectedBranchId, setSelectedBranchId] = useState<string>("");
+
+  const [children, setChildren] = useState<Child[]>([]);
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [injured, setInjured] = useState<Injured[]>([]);
+
+  const emptyChild = (): Child => ({ name: "", nationalId: "", dateOfBirth: "" });
+  const emptyPatient = (): Patient => ({ name: "", nationalId: "", phone: "", condition: "", needs: "" });
+  const emptyInjured = (): Injured => ({ name: "", nationalId: "", phone: "", injuryDate: "", injuryType: "" });
+
+  const updateChild = (i: number, field: keyof Child, value: string) =>
+    setChildren(prev => prev.map((c, idx) => idx === i ? { ...c, [field]: value } : c));
+  const updatePatient = (i: number, field: keyof Patient, value: string) =>
+    setPatients(prev => prev.map((p, idx) => idx === i ? { ...p, [field]: value } : p));
+  const updateInjured = (i: number, field: keyof Injured, value: string) =>
+    setInjured(prev => prev.map((inj, idx) => idx === i ? { ...inj, [field]: value } : inj));
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const data = Object.fromEntries(formData.entries()) as any;
-    
-    // Formatting specifics
-    if (data.branchId) data.branchId = Number(data.branchId);
+
+    if (!selectedBranchId) {
+      toast({ title: "خطأ", description: "يرجى اختيار الحي الحالي (الشعبة)", variant: "destructive" });
+      return;
+    }
+
+    const selectedBranch = branches?.data?.find(b => b.id.toString() === selectedBranchId);
+    data.branchId = Number(selectedBranchId);
+    data.currentNeighborhood = selectedBranch?.name ?? "";
     if (data.familyMembersCount) data.familyMembersCount = Number(data.familyMembersCount);
     else data.familyMembersCount = 1;
-    
+
     try {
       const result = await createBeneficiary.mutateAsync({ data });
+      const beneficiaryId = result.id;
+
+      const childPromises = children
+        .filter(c => c.name.trim())
+        .map(c => createChild.mutateAsync({ data: { beneficiaryId, ...c } }));
+
+      const patientPromises = patients
+        .filter(p => p.name.trim())
+        .map(p => createPatient.mutateAsync({ data: { beneficiaryId, ...p } }));
+
+      const injuredPromises = injured
+        .filter(inj => inj.name.trim())
+        .map(inj => createInjured.mutateAsync({ data: { beneficiaryId, ...inj } }));
+
+      await Promise.allSettled([...childPromises, ...patientPromises, ...injuredPromises]);
+
       setSuccessFileNumber(result.fileNumber);
-      window.scrollTo(0,0);
-    } catch (error) {
+      window.scrollTo(0, 0);
+    } catch {
       toast({
         title: "خطأ في التسجيل",
         description: "يرجى التحقق من البيانات المدخلة والمحاولة مرة أخرى",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -62,12 +102,8 @@ export default function Register() {
               {successFileNumber}
             </div>
             <div className="pt-4 flex gap-4 justify-center">
-              <Link href="/">
-                <Button variant="outline">العودة للرئيسية</Button>
-              </Link>
-              <Link href="/inquiry">
-                <Button>الاستعلام عن الملف</Button>
-              </Link>
+              <Link href="/"><Button variant="outline">العودة للرئيسية</Button></Link>
+              <Link href="/inquiry"><Button>الاستعلام عن الملف</Button></Link>
             </div>
           </CardContent>
         </Card>
@@ -84,7 +120,7 @@ export default function Register() {
             العودة للرئيسية
           </Button>
         </Link>
-        
+
         <Card>
           <CardHeader>
             <CardTitle className="text-2xl">تسجيل مستفيد جديد</CardTitle>
@@ -92,9 +128,9 @@ export default function Register() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-8">
-              
+
               {/* القسم الأول: البيانات الشخصية */}
-              <div className="space-y-4">
+              <section className="space-y-4">
                 <h3 className="text-lg font-semibold border-b pb-2">البيانات الشخصية</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -135,11 +171,15 @@ export default function Register() {
                       </SelectContent>
                     </Select>
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="familyMembersCount">عدد أفراد الأسرة الإجمالي</Label>
+                    <Input id="familyMembersCount" name="familyMembersCount" type="number" min="1" defaultValue="1" />
+                  </div>
                 </div>
-              </div>
+              </section>
 
               {/* القسم الثاني: بيانات السكن */}
-              <div className="space-y-4">
+              <section className="space-y-4">
                 <h3 className="text-lg font-semibold border-b pb-2">بيانات السكن والتضرر</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -153,9 +193,9 @@ export default function Register() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="branchId">الشعبة التابع لها <span className="text-red-500">*</span></Label>
-                    <Select name="branchId" required>
-                      <SelectTrigger><SelectValue placeholder="اختر الشعبة" /></SelectTrigger>
+                    <Label>الحي الحالي (الشعبة) <span className="text-red-500">*</span></Label>
+                    <Select value={selectedBranchId} onValueChange={setSelectedBranchId} required>
+                      <SelectTrigger><SelectValue placeholder="اختر الحي / الشعبة" /></SelectTrigger>
                       <SelectContent>
                         {branches?.data?.map(branch => (
                           <SelectItem key={branch.id} value={branch.id.toString()}>{branch.name}</SelectItem>
@@ -173,21 +213,6 @@ export default function Register() {
                         <SelectItem value="شرق غزة">شرق غزة</SelectItem>
                         <SelectItem value="جنوب غزة">جنوب غزة</SelectItem>
                         <SelectItem value="جنوب القطاع">جنوب القطاع</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="currentNeighborhood">الحي الحالي</Label>
-                    <Select name="currentNeighborhood">
-                      <SelectTrigger><SelectValue placeholder="اختر الحي" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="حي الزهور">حي الزهور</SelectItem>
-                        <SelectItem value="حي النصر والفاروق">حي النصر والفاروق</SelectItem>
-                        <SelectItem value="حي النور والإيمان">حي النور والإيمان</SelectItem>
-                        <SelectItem value="حي أبو بكر">حي أبو بكر</SelectItem>
-                        <SelectItem value="حي شهداء الشاطئ">حي شهداء الشاطئ</SelectItem>
-                        <SelectItem value="حي أحمد ياسين">حي أحمد ياسين</SelectItem>
-                        <SelectItem value="حي الساحل">حي الساحل</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -217,37 +242,181 @@ export default function Register() {
                   <Label htmlFor="originalAddress">العنوان الأصلي مفصلاً</Label>
                   <Input id="originalAddress" name="originalAddress" />
                 </div>
-              </div>
+              </section>
 
-              {/* القسم الثالث: بيانات الأسرة */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold border-b pb-2">بيانات الأسرة</h3>
+              {/* القسم الثالث: بيانات الزوجة */}
+              <section className="space-y-4">
+                <h3 className="text-lg font-semibold border-b pb-2">بيانات الزوجة</h3>
+                <p className="text-sm text-gray-500">يُعبَّأ هذا القسم في حال وجود زوجة</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="familyMembersCount">عدد أفراد الأسرة</Label>
-                    <Input id="familyMembersCount" name="familyMembersCount" type="number" min="1" defaultValue="1" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="spouseName">اسم الزوج/ة</Label>
+                    <Label htmlFor="spouseName">اسم الزوجة الرباعي</Label>
                     <Input id="spouseName" name="spouseName" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="spouseNationalId">رقم هوية الزوج/ة</Label>
+                    <Label htmlFor="spouseNationalId">رقم هوية الزوجة</Label>
                     <Input id="spouseNationalId" name="spouseNationalId" dir="ltr" className="text-right" />
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="spouseDateOfBirth">تاريخ ميلاد الزوجة</Label>
+                    <Input id="spouseDateOfBirth" name="spouseDateOfBirth" type="date" />
+                  </div>
                 </div>
-              </div>
+              </section>
 
+              {/* القسم الرابع: الأطفال دون 15 سنة */}
+              <section className="space-y-4">
+                <div className="flex items-center justify-between border-b pb-2">
+                  <h3 className="text-lg font-semibold">الأطفال (دون 15 سنة)</h3>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setChildren(prev => [...prev, emptyChild()])}>
+                    <Plus className="h-4 w-4 ml-1" />
+                    إضافة طفل
+                  </Button>
+                </div>
+                {children.length === 0 && (
+                  <p className="text-sm text-gray-400 text-center py-2">لا يوجد أطفال مضافون بعد</p>
+                )}
+                {children.map((child, i) => (
+                  <div key={i} className="border rounded-lg p-4 space-y-3 bg-gray-50 relative">
+                    <button
+                      type="button"
+                      className="absolute top-3 left-3 text-gray-400 hover:text-red-500 transition-colors"
+                      onClick={() => setChildren(prev => prev.filter((_, idx) => idx !== i))}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                    <p className="font-medium text-sm text-gray-600">الطفل {i + 1}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div className="space-y-1">
+                        <Label>اسم الطفل <span className="text-red-500">*</span></Label>
+                        <Input value={child.name} onChange={e => updateChild(i, "name", e.target.value)} placeholder="الاسم الرباعي" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>رقم الهوية</Label>
+                        <Input value={child.nationalId} onChange={e => updateChild(i, "nationalId", e.target.value)} dir="ltr" className="text-right" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>تاريخ الميلاد</Label>
+                        <Input type="date" value={child.dateOfBirth} onChange={e => updateChild(i, "dateOfBirth", e.target.value)} />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </section>
+
+              {/* القسم الخامس: المرضى */}
+              <section className="space-y-4">
+                <div className="flex items-center justify-between border-b pb-2">
+                  <h3 className="text-lg font-semibold">المرضى</h3>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setPatients(prev => [...prev, emptyPatient()])}>
+                    <Plus className="h-4 w-4 ml-1" />
+                    إضافة مريض
+                  </Button>
+                </div>
+                {patients.length === 0 && (
+                  <p className="text-sm text-gray-400 text-center py-2">لا يوجد مرضى مضافون بعد</p>
+                )}
+                {patients.map((patient, i) => (
+                  <div key={i} className="border rounded-lg p-4 space-y-3 bg-gray-50 relative">
+                    <button
+                      type="button"
+                      className="absolute top-3 left-3 text-gray-400 hover:text-red-500 transition-colors"
+                      onClick={() => setPatients(prev => prev.filter((_, idx) => idx !== i))}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                    <p className="font-medium text-sm text-gray-600">المريض {i + 1}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label>الاسم الرباعي <span className="text-red-500">*</span></Label>
+                        <Input value={patient.name} onChange={e => updatePatient(i, "name", e.target.value)} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>رقم الهوية</Label>
+                        <Input value={patient.nationalId} onChange={e => updatePatient(i, "nationalId", e.target.value)} dir="ltr" className="text-right" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>رقم الجوال</Label>
+                        <Input value={patient.phone} onChange={e => updatePatient(i, "phone", e.target.value)} dir="ltr" className="text-right" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>الحالة المرضية</Label>
+                        <Input value={patient.condition} onChange={e => updatePatient(i, "condition", e.target.value)} placeholder="مثال: سكري، ضغط..." />
+                      </div>
+                      <div className="space-y-1 md:col-span-2">
+                        <Label>الاحتياجات الطبية</Label>
+                        <Input value={patient.needs} onChange={e => updatePatient(i, "needs", e.target.value)} placeholder="مثال: دواء منتظم، جلسات علاج..." />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </section>
+
+              {/* القسم السادس: الجرحى */}
+              <section className="space-y-4">
+                <div className="flex items-center justify-between border-b pb-2">
+                  <h3 className="text-lg font-semibold">الجرحى</h3>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setInjured(prev => [...prev, emptyInjured()])}>
+                    <Plus className="h-4 w-4 ml-1" />
+                    إضافة جريح
+                  </Button>
+                </div>
+                {injured.length === 0 && (
+                  <p className="text-sm text-gray-400 text-center py-2">لا يوجد جرحى مضافون بعد</p>
+                )}
+                {injured.map((inj, i) => (
+                  <div key={i} className="border rounded-lg p-4 space-y-3 bg-gray-50 relative">
+                    <button
+                      type="button"
+                      className="absolute top-3 left-3 text-gray-400 hover:text-red-500 transition-colors"
+                      onClick={() => setInjured(prev => prev.filter((_, idx) => idx !== i))}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                    <p className="font-medium text-sm text-gray-600">الجريح {i + 1}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label>الاسم الرباعي <span className="text-red-500">*</span></Label>
+                        <Input value={inj.name} onChange={e => updateInjured(i, "name", e.target.value)} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>رقم الهوية</Label>
+                        <Input value={inj.nationalId} onChange={e => updateInjured(i, "nationalId", e.target.value)} dir="ltr" className="text-right" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>رقم الجوال</Label>
+                        <Input value={inj.phone} onChange={e => updateInjured(i, "phone", e.target.value)} dir="ltr" className="text-right" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>تاريخ الإصابة</Label>
+                        <Input type="date" value={inj.injuryDate} onChange={e => updateInjured(i, "injuryDate", e.target.value)} />
+                      </div>
+                      <div className="space-y-1 md:col-span-2">
+                        <Label>نوع الإصابة</Label>
+                        <Input value={inj.injuryType} onChange={e => updateInjured(i, "injuryType", e.target.value)} placeholder="مثال: شظايا، كسر، حرق..." />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </section>
+
+              {/* ملاحظات */}
               <div className="space-y-2">
                 <Label htmlFor="notes">ملاحظات إضافية (اختياري)</Label>
                 <Textarea id="notes" name="notes" className="min-h-[100px]" />
               </div>
 
               <div className="pt-4">
-                <Button type="submit" size="lg" className="w-full md:w-auto" disabled={createBeneficiary.isPending}>
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full md:w-auto"
+                  disabled={createBeneficiary.isPending}
+                >
                   {createBeneficiary.isPending ? "جاري الإرسال..." : "إرسال طلب التسجيل"}
                 </Button>
               </div>
+
             </form>
           </CardContent>
         </Card>
