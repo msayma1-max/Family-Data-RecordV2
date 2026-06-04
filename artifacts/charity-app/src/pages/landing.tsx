@@ -14,7 +14,7 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
           <div className="flex items-center gap-2">
             <Heart className="h-8 w-8 text-primary" />
-            <h1 className="text-2xl font-bold text-gray-900">نظام إدارة المؤسسة الخيرية</h1>
+            <h1 className="text-2xl font-bold text-gray-900">إغاثة حي الشاطئ الشمالي والنصر</h1>
           </div>
         </div>
       </header>
