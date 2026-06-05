@@ -26,6 +26,8 @@ export interface BeneficiaryUpdate {
   /** @nullable */
   spouseDateOfBirth?: string | null;
   /** @nullable */
+  spousePhone?: string | null;
+  /** @nullable */
   residencyStatus?: string | null;
   /** @nullable */
   originalArea?: string | null;

@@ -78,12 +78,12 @@ export default function AdminAssistanceTypes() {
               <TableRow>
                 <TableCell colSpan={4} className="text-center py-8">جاري التحميل...</TableCell>
               </TableRow>
-            ) : assistanceTypes?.data?.length === 0 ? (
+            ) : (assistanceTypes || []).length === 0 ? (
               <TableRow>
                 <TableCell colSpan={4} className="text-center py-8">لا يوجد بيانات</TableCell>
               </TableRow>
             ) : (
-              assistanceTypes?.data?.map((type) => (
+              (assistanceTypes || []).map((type) => (
                 <TableRow key={type.id}>
                   <TableCell className="font-medium">{type.id}</TableCell>
                   <TableCell>{type.name}</TableCell>

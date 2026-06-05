@@ -122,6 +122,8 @@ export interface Beneficiary {
   /** @nullable */
   spouseDateOfBirth?: string | null;
   /** @nullable */
+  spousePhone?: string | null;
+  /** @nullable */
   residencyStatus?: string | null;
   /** @nullable */
   originalArea?: string | null;
@@ -164,6 +166,8 @@ export interface BeneficiaryInput {
   /** @nullable */
   spouseDateOfBirth?: string | null;
   /** @nullable */
+  spousePhone?: string | null;
+  /** @nullable */
   residencyStatus?: string | null;
   /** @nullable */
   originalArea?: string | null;
@@ -199,6 +203,8 @@ export interface BeneficiaryUpdate {
   spouseNationalId?: string | null;
   /** @nullable */
   spouseDateOfBirth?: string | null;
+  /** @nullable */
+  spousePhone?: string | null;
   /** @nullable */
   residencyStatus?: string | null;
   /** @nullable */

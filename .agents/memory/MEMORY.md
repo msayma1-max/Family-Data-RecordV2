@@ -1,0 +1,3 @@
+- [API hooks return shape](api-hooks-shape.md) — codegen hooks like useListChildren, useListComplaints, etc. return arrays directly (not wrapped `{data:[...]}`), always use `(data || []).map(...)` pattern.
+- [Auth module import](auth-import.md) — import User/LoginInput as `import type { User, LoginInput } from "@workspace/api-client-react"` not from the sub-path `/api.schemas`.
+- [Logout mutation](logout-mutation.md) — useLogout().mutateAsync() takes no arguments; passing `{}` causes TS2345 error.

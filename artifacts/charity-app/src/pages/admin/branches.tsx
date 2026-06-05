@@ -78,12 +78,12 @@ export default function AdminBranches() {
               <TableRow>
                 <TableCell colSpan={4} className="text-center py-8">جاري التحميل...</TableCell>
               </TableRow>
-            ) : branches?.data?.length === 0 ? (
+            ) : (branches || []).length === 0 ? (
               <TableRow>
                 <TableCell colSpan={4} className="text-center py-8">لا يوجد بيانات لعرضها</TableCell>
               </TableRow>
             ) : (
-              branches?.data?.map((branch) => (
+              (branches || []).map((branch) => (
                 <TableRow key={branch.id}>
                   <TableCell className="font-medium">{branch.id}</TableCell>
                   <TableCell>{branch.name}</TableCell>

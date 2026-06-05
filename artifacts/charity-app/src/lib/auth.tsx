@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { User, LoginInput } from "@workspace/api-client-react/api.schemas";
+import type { User, LoginInput } from "@workspace/api-client-react";
 import { useGetMe, getGetMeQueryKey, useLogin, useLogout } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    await logoutMutation.mutateAsync({});
+    await logoutMutation.mutateAsync();
     setUser(null);
     queryClient.setQueryData(getGetMeQueryKey(), null);
     setLocation("/");

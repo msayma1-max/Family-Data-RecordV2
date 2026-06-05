@@ -16,7 +16,7 @@ export default function Inquiry() {
 
   const { data: beneficiary, isLoading, isError } = useLookupBeneficiary(
     { nationalId: searchedId },
-    { query: { enabled: searchedId.length > 0 } }
+    { query: { enabled: searchedId.length > 0, queryKey: getLookupBeneficiaryQueryKey({ nationalId: searchedId }) } }
   );
 
   const handleSearch = (e: React.FormEvent) => {

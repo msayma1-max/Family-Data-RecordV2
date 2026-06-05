@@ -35,15 +35,15 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FileText, User, Users, HeartPulse, Activity, Gift, MessageSquare, Plus } from "lucide-react";
+import { FileText, User, Users, HeartPulse, Activity, Gift, MessageSquare, Plus, Pencil, Save, X } from "lucide-react";
 
 export default function BeneficiaryProfile() {
-  // Try to match both admin and branch routes
   const [isAdminMatch, adminParams] = useRoute("/admin/beneficiary/:id");
-  const [isBranchMatch, branchParams] = useRoute("/branch/beneficiary/:id");
+  const [, branchParams] = useRoute("/branch/beneficiary/:id");
   
   const idStr = adminParams?.id || branchParams?.id;
   const id = idStr ? parseInt(idStr, 10) : 0;
+  const isAdmin = !!isAdminMatch;
 
   const queryClient = useQueryClient();
   
@@ -51,26 +51,28 @@ export default function BeneficiaryProfile() {
     query: { enabled: !!id, queryKey: getGetBeneficiaryQueryKey(id) } 
   });
 
-  const { data: childrenData } = useListChildren({ beneficiaryId: id }, { query: { enabled: !!id } });
-  const { data: patientsData } = useListPatients({ beneficiaryId: id }, { query: { enabled: !!id } });
-  const { data: injuredData } = useListInjured({ beneficiaryId: id }, { query: { enabled: !!id } });
-  const { data: assistancesData } = useListAssistances({ beneficiaryId: id }, { query: { enabled: !!id } });
-  
-  // Note: ListComplaintsParams uses branchId, status. The requirements state complaint has beneficiaryId.
-  // We'll pass nothing to ListComplaints and filter client side if necessary, or just not show it in the generic way.
-  // Wait, let's just fetch complaints and show them if we have them. 
-  // Actually, listComplaints doesn't take beneficiaryId according to types? Oh, let's check types.
-  // ListComplaintsParams: { branchId?: number; status?: string }
-  // Since we can't filter by beneficiaryId via API directly based on params, we might just not show a full table or fetch all for branch and filter.
-  // For now, let's just fetch all for branch and filter by beneficiaryId.
-  const { data: complaintsData } = useListComplaints({ branchId: beneficiary?.branchId }, { query: { enabled: !!beneficiary?.branchId } });
-  
-  const beneficiaryComplaints = complaintsData?.data?.filter(c => c.beneficiaryId === id) || [];
-
-  const { data: notesData } = useListNotes({ beneficiaryId: id }, { query: { enabled: !!id } });
+  const { data: childrenData } = useListChildren({ beneficiaryId: id }, {
+    query: { enabled: !!id, queryKey: getListChildrenQueryKey({ beneficiaryId: id }) }
+  });
+  const { data: patientsData } = useListPatients({ beneficiaryId: id }, {
+    query: { enabled: !!id, queryKey: getListPatientsQueryKey({ beneficiaryId: id }) }
+  });
+  const { data: injuredData } = useListInjured({ beneficiaryId: id }, {
+    query: { enabled: !!id, queryKey: getListInjuredQueryKey({ beneficiaryId: id }) }
+  });
+  const { data: assistancesData } = useListAssistances({ beneficiaryId: id }, {
+    query: { enabled: !!id, queryKey: getListAssistancesQueryKey({ beneficiaryId: id }) }
+  });
+  const { data: complaintsData } = useListComplaints({ branchId: beneficiary?.branchId }, {
+    query: { enabled: !!beneficiary?.branchId, queryKey: getListComplaintsQueryKey({ branchId: beneficiary?.branchId }) }
+  });
+  const { data: notesData } = useListNotes({ beneficiaryId: id }, {
+    query: { enabled: !!id, queryKey: getListNotesQueryKey({ beneficiaryId: id }) }
+  });
   const { data: assistanceTypes } = useListAssistanceTypes();
 
-  // Mutations
+  const beneficiaryComplaints = (complaintsData || []).filter(c => c.beneficiaryId === id);
+
   const createNote = useCreateNote();
   const createAssistance = useCreateAssistance();
   const createChild = useCreateChild();
@@ -86,6 +88,7 @@ export default function BeneficiaryProfile() {
   const [isPatientOpen, setIsPatientOpen] = useState(false);
   const [isInjuredOpen, setIsInjuredOpen] = useState(false);
   const [isComplaintOpen, setIsComplaintOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
 
   if (isLoading || !beneficiary) {
     return <div className="text-center py-10">جاري التحميل...</div>;
@@ -106,7 +109,6 @@ export default function BeneficiaryProfile() {
     const typeId = Number(formData.get("typeId"));
     const value = formData.get("value") as string;
     const date = formData.get("date") as string;
-    
     await createAssistance.mutateAsync({ 
       data: { beneficiaryId: id, typeId, value, date, donorOrg: "", notes: "" } 
     });
@@ -128,6 +130,7 @@ export default function BeneficiaryProfile() {
     });
     queryClient.invalidateQueries({ queryKey: getListChildrenQueryKey({ beneficiaryId: id }) });
     setIsChildOpen(false);
+    (e.target as HTMLFormElement).reset();
   };
 
   const handleAddPatient = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -143,6 +146,7 @@ export default function BeneficiaryProfile() {
     });
     queryClient.invalidateQueries({ queryKey: getListPatientsQueryKey({ beneficiaryId: id }) });
     setIsPatientOpen(false);
+    (e.target as HTMLFormElement).reset();
   };
 
   const handleAddInjured = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -158,6 +162,7 @@ export default function BeneficiaryProfile() {
     });
     queryClient.invalidateQueries({ queryKey: getListInjuredQueryKey({ beneficiaryId: id }) });
     setIsInjuredOpen(false);
+    (e.target as HTMLFormElement).reset();
   };
 
   const handleAddComplaint = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -172,6 +177,20 @@ export default function BeneficiaryProfile() {
     });
     queryClient.invalidateQueries({ queryKey: getListComplaintsQueryKey() });
     setIsComplaintOpen(false);
+    (e.target as HTMLFormElement).reset();
+  };
+
+  const handleEditSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const data: Record<string, unknown> = {};
+    formData.forEach((value, key) => {
+      if (value !== "") data[key] = value;
+    });
+    if (data.familyMembersCount) data.familyMembersCount = Number(data.familyMembersCount);
+    await updateBeneficiary.mutateAsync({ id, data });
+    queryClient.invalidateQueries({ queryKey: getGetBeneficiaryQueryKey(id) });
+    setIsEditOpen(false);
   };
 
   const statusMap: Record<string, string> = {
@@ -199,6 +218,154 @@ export default function BeneficiaryProfile() {
           </div>
         </div>
         <div className="flex gap-2">
+          <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline"><Pencil className="ml-2 h-4 w-4" /> تعديل البيانات</Button>
+            </DialogTrigger>
+            <DialogContent className="rtl max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>تعديل بيانات المستفيد</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleEditSubmit} className="space-y-4 pt-2">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>الاسم الرباعي</Label>
+                    <Input name="fullName" defaultValue={beneficiary.fullName} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>رقم الجوال</Label>
+                    <Input name="phone" defaultValue={beneficiary.phone || ""} dir="ltr" className="text-right" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>تاريخ الميلاد</Label>
+                    <Input name="dateOfBirth" type="date" defaultValue={beneficiary.dateOfBirth || ""} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>الجنس</Label>
+                    <Select name="gender" defaultValue={beneficiary.gender || ""}>
+                      <SelectTrigger><SelectValue placeholder="اختر الجنس" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ذكر">ذكر</SelectItem>
+                        <SelectItem value="أنثى">أنثى</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>الحالة الاجتماعية</Label>
+                    <Select name="socialStatus" defaultValue={beneficiary.socialStatus || ""}>
+                      <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="متزوج">متزوج</SelectItem>
+                        <SelectItem value="أعزب فوق 40 عام">أعزب فوق 40</SelectItem>
+                        <SelectItem value="مطلق">مطلق</SelectItem>
+                        <SelectItem value="أرملة">أرملة</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>عدد أفراد الأسرة</Label>
+                    <Input name="familyMembersCount" type="number" min={1} defaultValue={beneficiary.familyMembersCount || ""} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>حالة النزوح</Label>
+                    <Select name="residencyStatus" defaultValue={beneficiary.residencyStatus || ""}>
+                      <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="نازح">نازح</SelectItem>
+                        <SelectItem value="مقيم">مقيم</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>المنطقة الأصلية</Label>
+                    <Select name="originalArea" defaultValue={beneficiary.originalArea || ""}>
+                      <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="غرب غزة">غرب غزة</SelectItem>
+                        <SelectItem value="شمال غزة">شمال غزة</SelectItem>
+                        <SelectItem value="شرق غزة">شرق غزة</SelectItem>
+                        <SelectItem value="جنوب غزة">جنوب غزة</SelectItem>
+                        <SelectItem value="جنوب القطاع">جنوب القطاع</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>نوع السكن</Label>
+                    <Select name="housingType" defaultValue={beneficiary.housingType || ""}>
+                      <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ملك">ملك</SelectItem>
+                        <SelectItem value="إيجار">إيجار</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>حالة تضرر المنزل</Label>
+                    <Select name="propertyDamage" defaultValue={beneficiary.propertyDamage || ""}>
+                      <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ضرر كلي">ضرر كلي</SelectItem>
+                        <SelectItem value="ضرر جزئي">ضرر جزئي</SelectItem>
+                        <SelectItem value="لا يوجد">لا يوجد</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {isAdmin && (
+                    <div className="space-y-2">
+                      <Label>حالة الملف</Label>
+                      <Select name="status" defaultValue={beneficiary.status}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pending">قيد المراجعة</SelectItem>
+                          <SelectItem value="approved">مقبول</SelectItem>
+                          <SelectItem value="active">نشط</SelectItem>
+                          <SelectItem value="rejected">مرفوض</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  <div className="col-span-2 space-y-2">
+                    <Label>العنوان الأصلي</Label>
+                    <Input name="originalAddress" defaultValue={beneficiary.originalAddress || ""} />
+                  </div>
+                </div>
+                <div className="border-t pt-4">
+                  <h4 className="font-medium mb-3">بيانات الزوج/ة</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>اسم الزوج/ة</Label>
+                      <Input name="spouseName" defaultValue={beneficiary.spouseName || ""} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>رقم هوية الزوج/ة</Label>
+                      <Input name="spouseNationalId" defaultValue={beneficiary.spouseNationalId || ""} dir="ltr" className="text-right" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>تاريخ ميلاد الزوج/ة</Label>
+                      <Input name="spouseDateOfBirth" type="date" defaultValue={beneficiary.spouseDateOfBirth || ""} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>جوال الزوج/ة</Label>
+                      <Input name="spousePhone" defaultValue={beneficiary.spousePhone || ""} dir="ltr" className="text-right" />
+                    </div>
+                  </div>
+                </div>
+                <div className="border-t pt-4 space-y-2">
+                  <Label>ملاحظات</Label>
+                  <Textarea name="notes" defaultValue={beneficiary.notes || ""} />
+                </div>
+                <div className="flex gap-2 pt-2">
+                  <Button type="submit" disabled={updateBeneficiary.isPending}>
+                    <Save className="ml-2 h-4 w-4" /> حفظ التعديلات
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => setIsEditOpen(false)}>
+                    <X className="ml-2 h-4 w-4" /> إلغاء
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+
           <Dialog open={isAssistanceOpen} onOpenChange={setIsAssistanceOpen}>
             <DialogTrigger asChild>
               <Button><Gift className="ml-2 h-4 w-4" /> صرف مساعدة</Button>
@@ -213,7 +380,7 @@ export default function BeneficiaryProfile() {
                   <Select name="typeId" required>
                     <SelectTrigger><SelectValue placeholder="اختر النوع" /></SelectTrigger>
                     <SelectContent>
-                      {assistanceTypes?.data?.map(t => (
+                      {(assistanceTypes || []).map(t => (
                         <SelectItem key={t.id} value={t.id.toString()}>{t.name}</SelectItem>
                       ))}
                     </SelectContent>
@@ -293,6 +460,12 @@ export default function BeneficiaryProfile() {
                   <p className="text-sm text-gray-500">العنوان الأصلي</p>
                   <p className="font-medium">{beneficiary.originalAddress || '-'}</p>
                 </div>
+                {beneficiary.notes && (
+                  <div className="col-span-3">
+                    <p className="text-sm text-gray-500">ملاحظات</p>
+                    <p className="font-medium whitespace-pre-wrap">{beneficiary.notes}</p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -321,6 +494,10 @@ export default function BeneficiaryProfile() {
                   <p className="text-sm text-gray-500">تاريخ ميلاد الزوج/ة</p>
                   <p className="font-medium">{beneficiary.spouseDateOfBirth || '-'}</p>
                 </div>
+                <div>
+                  <p className="text-sm text-gray-500">جوال الزوج/ة</p>
+                  <p className="font-medium" dir="ltr">{beneficiary.spousePhone || '-'}</p>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -331,7 +508,7 @@ export default function BeneficiaryProfile() {
             <CardHeader className="flex flex-row justify-between items-center">
               <div>
                 <CardTitle>الأطفال</CardTitle>
-                <CardDescription>قائمة بالأطفال دون سن 15 عاماً</CardDescription>
+                <CardDescription>قائمة بالأطفال دون سن 15 عاماً ({(childrenData || []).length})</CardDescription>
               </div>
               <Dialog open={isChildOpen} onOpenChange={setIsChildOpen}>
                 <DialogTrigger asChild>
@@ -354,14 +531,14 @@ export default function BeneficiaryProfile() {
                   <TableRow><TableHead>الاسم</TableHead><TableHead>رقم الهوية</TableHead><TableHead>تاريخ الميلاد</TableHead></TableRow>
                 </TableHeader>
                 <TableBody>
-                  {childrenData?.data?.map(child => (
+                  {(childrenData || []).map(child => (
                     <TableRow key={child.id}>
                       <TableCell>{child.name}</TableCell>
                       <TableCell dir="ltr" className="text-right">{child.nationalId || '-'}</TableCell>
                       <TableCell>{child.dateOfBirth || '-'}</TableCell>
                     </TableRow>
                   ))}
-                  {(!childrenData?.data || childrenData.data.length === 0) && (
+                  {(!childrenData || childrenData.length === 0) && (
                     <TableRow><TableCell colSpan={3} className="text-center py-4">لا يوجد أطفال مسجلين</TableCell></TableRow>
                   )}
                 </TableBody>
@@ -375,6 +552,7 @@ export default function BeneficiaryProfile() {
             <CardHeader className="flex flex-row justify-between items-center">
               <div>
                 <CardTitle>المرضى</CardTitle>
+                <CardDescription>{(patientsData || []).length} مريض مسجل</CardDescription>
               </div>
               <Dialog open={isPatientOpen} onOpenChange={setIsPatientOpen}>
                 <DialogTrigger asChild>
@@ -397,14 +575,14 @@ export default function BeneficiaryProfile() {
                   <TableRow><TableHead>الاسم</TableHead><TableHead>الحالة المرضية</TableHead><TableHead>الاحتياجات</TableHead></TableRow>
                 </TableHeader>
                 <TableBody>
-                  {patientsData?.data?.map(patient => (
+                  {(patientsData || []).map(patient => (
                     <TableRow key={patient.id}>
                       <TableCell>{patient.name}</TableCell>
                       <TableCell>{patient.condition || '-'}</TableCell>
                       <TableCell>{patient.needs || '-'}</TableCell>
                     </TableRow>
                   ))}
-                  {(!patientsData?.data || patientsData.data.length === 0) && (
+                  {(!patientsData || patientsData.length === 0) && (
                     <TableRow><TableCell colSpan={3} className="text-center py-4">لا يوجد مرضى مسجلين</TableCell></TableRow>
                   )}
                 </TableBody>
@@ -418,6 +596,7 @@ export default function BeneficiaryProfile() {
             <CardHeader className="flex flex-row justify-between items-center">
               <div>
                 <CardTitle>الجرحى</CardTitle>
+                <CardDescription>{(injuredData || []).length} جريح مسجل</CardDescription>
               </div>
               <Dialog open={isInjuredOpen} onOpenChange={setIsInjuredOpen}>
                 <DialogTrigger asChild>
@@ -440,14 +619,14 @@ export default function BeneficiaryProfile() {
                   <TableRow><TableHead>الاسم</TableHead><TableHead>نوع الإصابة</TableHead><TableHead>تاريخ الإصابة</TableHead></TableRow>
                 </TableHeader>
                 <TableBody>
-                  {injuredData?.data?.map(inj => (
+                  {(injuredData || []).map(inj => (
                     <TableRow key={inj.id}>
                       <TableCell>{inj.name}</TableCell>
                       <TableCell>{inj.injuryType || '-'}</TableCell>
                       <TableCell>{inj.injuryDate || '-'}</TableCell>
                     </TableRow>
                   ))}
-                  {(!injuredData?.data || injuredData.data.length === 0) && (
+                  {(!injuredData || injuredData.length === 0) && (
                     <TableRow><TableCell colSpan={3} className="text-center py-4">لا يوجد جرحى مسجلين</TableCell></TableRow>
                   )}
                 </TableBody>
@@ -472,14 +651,14 @@ export default function BeneficiaryProfile() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {assistancesData?.data?.map((ast) => (
+                  {(assistancesData || []).map((ast) => (
                     <TableRow key={ast.id}>
                       <TableCell>{ast.typeName}</TableCell>
-                      <TableCell>{ast.value}</TableCell>
+                      <TableCell>{ast.value || '-'}</TableCell>
                       <TableCell>{new Date(ast.date).toLocaleDateString('ar-EG')}</TableCell>
                     </TableRow>
                   ))}
-                  {(!assistancesData?.data || assistancesData.data.length === 0) && (
+                  {(!assistancesData || assistancesData.length === 0) && (
                     <TableRow><TableCell colSpan={3} className="text-center py-4">لا يوجد استفادات مسجلة</TableCell></TableRow>
                   )}
                 </TableBody>
@@ -493,6 +672,7 @@ export default function BeneficiaryProfile() {
             <CardHeader className="flex flex-row justify-between items-center">
               <div>
                 <CardTitle>الشكاوى</CardTitle>
+                <CardDescription>{beneficiaryComplaints.length} شكوى</CardDescription>
               </div>
               <Dialog open={isComplaintOpen} onOpenChange={setIsComplaintOpen}>
                 <DialogTrigger asChild>
@@ -518,7 +698,7 @@ export default function BeneficiaryProfile() {
                     <TableRow key={comp.id}>
                       <TableCell className="font-medium">{comp.title}</TableCell>
                       <TableCell>{new Date(comp.createdAt).toLocaleDateString('ar-EG')}</TableCell>
-                      <TableCell><Badge variant="outline">{complaintStatusMap[comp.status]}</Badge></TableCell>
+                      <TableCell><Badge variant="outline">{complaintStatusMap[comp.status] || comp.status}</Badge></TableCell>
                     </TableRow>
                   ))}
                   {beneficiaryComplaints.length === 0 && (
@@ -553,7 +733,7 @@ export default function BeneficiaryProfile() {
               </Dialog>
             </div>
             <div className="space-y-4">
-              {notesData?.data?.map(note => (
+              {(notesData || []).map(note => (
                 <Card key={note.id}>
                   <CardContent className="pt-6">
                     <p className="whitespace-pre-wrap">{note.content}</p>
@@ -564,7 +744,7 @@ export default function BeneficiaryProfile() {
                   </CardContent>
                 </Card>
               ))}
-              {(!notesData?.data || notesData.data.length === 0) && (
+              {(!notesData || notesData.length === 0) && (
                 <Card><CardContent className="py-8 text-center text-gray-500">لا يوجد ملاحظات</CardContent></Card>
               )}
             </div>

@@ -17,9 +17,7 @@ export default function AdminComplaints() {
     branchId: branchFilter !== "all" ? Number(branchFilter) : undefined,
   };
 
-  const { data: complaints, isLoading } = useListComplaints(queryParams, {
-    query: { keepPreviousData: true }
-  });
+  const { data: complaints, isLoading } = useListComplaints(queryParams);
   
   const { data: branches } = useListBranches();
   const updateComplaint = useUpdateComplaint();
@@ -67,7 +65,7 @@ export default function AdminComplaints() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">كل الشعب</SelectItem>
-            {branches?.data?.map(branch => (
+            {(branches || []).map(branch => (
               <SelectItem key={branch.id} value={branch.id.toString()}>{branch.name}</SelectItem>
             ))}
           </SelectContent>
@@ -91,12 +89,12 @@ export default function AdminComplaints() {
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-8">جاري التحميل...</TableCell>
               </TableRow>
-            ) : complaints?.data?.length === 0 ? (
+            ) : (complaints || []).length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-8">لا يوجد شكاوى</TableCell>
               </TableRow>
             ) : (
-              complaints?.data?.map((complaint) => (
+              (complaints || []).map((complaint) => (
                 <TableRow key={complaint.id}>
                   <TableCell className="font-medium">{complaint.id}</TableCell>
                   <TableCell>{complaint.beneficiaryName}</TableCell>

@@ -48,6 +48,7 @@ async function formatBeneficiary(b: typeof beneficiariesTable.$inferSelect) {
     spouseName: b.spouseName,
     spouseNationalId: b.spouseNationalId,
     spouseDateOfBirth: b.spouseDateOfBirth,
+    spousePhone: b.spousePhone,
     residencyStatus: b.residencyStatus,
     originalArea: b.originalArea,
     originalAddress: b.originalAddress,
@@ -137,7 +138,8 @@ router.get("/beneficiaries", requireAuth, async (req, res): Promise<void> => {
       or(
         ilike(beneficiariesTable.fullName, `%${search}%`),
         ilike(beneficiariesTable.nationalId, `%${search}%`),
-        ilike(beneficiariesTable.phone, `%${search}%`)
+        ilike(beneficiariesTable.phone, `%${search}%`),
+        ilike(beneficiariesTable.fileNumber, `%${search}%`)
       )!
     );
   }
@@ -206,6 +208,7 @@ router.get("/beneficiaries", requireAuth, async (req, res): Promise<void> => {
     spouseName: b.spouseName,
     spouseNationalId: b.spouseNationalId,
     spouseDateOfBirth: b.spouseDateOfBirth,
+    spousePhone: b.spousePhone,
     residencyStatus: b.residencyStatus,
     originalArea: b.originalArea,
     originalAddress: b.originalAddress,
@@ -293,7 +296,7 @@ router.patch("/beneficiaries/:id", requireAuth, async (req, res): Promise<void> 
   const updateData: Record<string, unknown> = {};
   const fields = [
     "fullName", "phone", "dateOfBirth", "gender", "socialStatus",
-    "familyMembersCount", "spouseName", "spouseNationalId", "spouseDateOfBirth",
+    "familyMembersCount", "spouseName", "spouseNationalId", "spouseDateOfBirth", "spousePhone",
     "residencyStatus", "originalArea", "originalAddress", "currentNeighborhood",
     "housingType", "propertyDamage", "status", "notes"
   ] as const;

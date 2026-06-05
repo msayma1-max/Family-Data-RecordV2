@@ -89,7 +89,7 @@ export default function AdminUsers() {
                 <Select name="branchId">
                   <SelectTrigger><SelectValue placeholder="اختر الشعبة" /></SelectTrigger>
                   <SelectContent>
-                    {branches?.data?.map(branch => (
+                    {(branches || []).map(branch => (
                       <SelectItem key={branch.id} value={branch.id.toString()}>{branch.name}</SelectItem>
                     ))}
                   </SelectContent>
@@ -118,12 +118,12 @@ export default function AdminUsers() {
               <TableRow>
                 <TableCell colSpan={4} className="text-center py-8">جاري التحميل...</TableCell>
               </TableRow>
-            ) : users?.data?.length === 0 ? (
+            ) : (users || []).length === 0 ? (
               <TableRow>
                 <TableCell colSpan={4} className="text-center py-8">لا يوجد بيانات لعرضها</TableCell>
               </TableRow>
             ) : (
-              users?.data?.map((user) => (
+              (users || []).map((user) => (
                 <TableRow key={user.id}>
                   <TableCell className="font-medium">{user.name || "-"}</TableCell>
                   <TableCell dir="ltr" className="text-right">{user.username}</TableCell>

@@ -269,6 +269,10 @@ export default function Register() {
                     <Label htmlFor="spouseDateOfBirth">تاريخ ميلاد الزوجة</Label>
                     <Input id="spouseDateOfBirth" name="spouseDateOfBirth" type="date" />
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="spousePhone">جوال الزوجة</Label>
+                    <Input id="spousePhone" name="spousePhone" dir="ltr" className="text-right" placeholder="05xxxxxxxx" />
+                  </div>
                 </div>
               </section>
 

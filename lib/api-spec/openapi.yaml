@@ -947,6 +947,8 @@ components:
           type: ["string", "null"]
         spouseDateOfBirth:
           type: ["string", "null"]
+        spousePhone:
+          type: ["string", "null"]
         residencyStatus:
           type: ["string", "null"]
         originalArea:
@@ -999,6 +1001,8 @@ components:
           type: ["string", "null"]
         spouseDateOfBirth:
           type: ["string", "null"]
+        spousePhone:
+          type: ["string", "null"]
         residencyStatus:
           type: ["string", "null"]
         originalArea:
@@ -1036,6 +1040,8 @@ components:
         spouseNationalId:
           type: ["string", "null"]
         spouseDateOfBirth:
+          type: ["string", "null"]
+        spousePhone:
           type: ["string", "null"]
         residencyStatus:
           type: ["string", "null"]
