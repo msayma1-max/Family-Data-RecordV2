@@ -27,13 +27,6 @@ import BeneficiaryProfile from "@/pages/shared/beneficiary-profile";
 
 const queryClient = new QueryClient();
 
-// Placeholder for remaining components
-const Placeholder = ({ title }: { title: string }) => (
-  <div className="p-8 border-2 border-dashed border-gray-200 rounded-xl flex items-center justify-center min-h-[400px]">
-    <h2 className="text-2xl font-bold text-gray-400">{title} - قريباً</h2>
-  </div>
-);
-
 function Router() {
   return (
     <Switch>

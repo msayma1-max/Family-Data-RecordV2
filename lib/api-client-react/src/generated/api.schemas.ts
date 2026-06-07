@@ -507,6 +507,10 @@ branchId?: number | null;
 /**
  * @nullable
  */
+beneficiaryId?: number | null;
+/**
+ * @nullable
+ */
 status?: string | null;
 };
 

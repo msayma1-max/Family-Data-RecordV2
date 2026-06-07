@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { db, complaintsTable, beneficiariesTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
+import { requireAuth } from "../lib/auth";
 import {
   ListComplaintsQueryParams,
   CreateComplaintBody,
@@ -10,7 +11,7 @@ import {
 
 const router = Router();
 
-router.get("/complaints", async (req, res): Promise<void> => {
+router.get("/complaints", requireAuth, async (req, res): Promise<void> => {
   const parsed = ListComplaintsQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -19,6 +20,7 @@ router.get("/complaints", async (req, res): Promise<void> => {
 
   const conditions = [];
   if (parsed.data.status) conditions.push(eq(complaintsTable.status, parsed.data.status));
+  if (parsed.data.beneficiaryId) conditions.push(eq(complaintsTable.beneficiaryId, parsed.data.beneficiaryId));
 
   const rows = await db
     .select({
@@ -41,7 +43,7 @@ router.get("/complaints", async (req, res): Promise<void> => {
         : undefined
     );
 
-  // Filter by branchId if provided
+  // Filter by branchId if provided (post-join filter)
   const filteredRows = parsed.data.branchId
     ? rows.filter((r) => r.branchId === parsed.data.branchId)
     : rows;
@@ -82,7 +84,7 @@ router.post("/complaints", async (req, res): Promise<void> => {
   });
 });
 
-router.patch("/complaints/:id", async (req, res): Promise<void> => {
+router.patch("/complaints/:id", requireAuth, async (req, res): Promise<void> => {
   const params = UpdateComplaintParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

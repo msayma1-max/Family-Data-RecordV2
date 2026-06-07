@@ -493,6 +493,10 @@ paths:
           in: query
           schema:
             type: ["integer", "null"]
+        - name: beneficiaryId
+          in: query
+          schema:
+            type: ["integer", "null"]
         - name: status
           in: query
           schema:

@@ -1,10 +1,11 @@
 import { Router } from "express";
 import { db, beneficiariesTable, branchesTable, assistancesTable, complaintsTable, assistanceTypesTable } from "@workspace/db";
 import { count, sql, eq } from "drizzle-orm";
+import { requireAuth } from "../lib/auth";
 
 const router = Router();
 
-router.get("/reports/dashboard", async (req, res): Promise<void> => {
+router.get("/reports/dashboard", requireAuth, async (req, res): Promise<void> => {
   const [totalBeneficiariesRow] = await db.select({ cnt: count() }).from(beneficiariesTable);
   const [totalBranchesRow] = await db.select({ cnt: count() }).from(branchesTable);
   const [totalAssistancesRow] = await db.select({ cnt: count() }).from(assistancesTable);
@@ -34,7 +35,7 @@ router.get("/reports/dashboard", async (req, res): Promise<void> => {
   });
 });
 
-router.get("/reports/branch-stats", async (req, res): Promise<void> => {
+router.get("/reports/branch-stats", requireAuth, async (req, res): Promise<void> => {
   const branches = await db.select().from(branchesTable).orderBy(branchesTable.id);
 
   const beneficiaryCounts = await db
@@ -69,7 +70,7 @@ router.get("/reports/branch-stats", async (req, res): Promise<void> => {
   );
 });
 
-router.get("/reports/social-stats", async (req, res): Promise<void> => {
+router.get("/reports/social-stats", requireAuth, async (req, res): Promise<void> => {
   const rows = await db
     .select({ socialStatus: beneficiariesTable.socialStatus, cnt: count() })
     .from(beneficiariesTable)
@@ -83,7 +84,7 @@ router.get("/reports/social-stats", async (req, res): Promise<void> => {
   );
 });
 
-router.get("/reports/assistance-stats", async (req, res): Promise<void> => {
+router.get("/reports/assistance-stats", requireAuth, async (req, res): Promise<void> => {
   const rows = await db
     .select({ typeName: assistanceTypesTable.name, cnt: count() })
     .from(assistancesTable)

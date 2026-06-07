@@ -465,6 +465,7 @@ export const DeleteAssistanceTypeParams = zod.object({
  */
 export const ListComplaintsQueryParams = zod.object({
   "branchId": zod.coerce.number().nullish(),
+  "beneficiaryId": zod.coerce.number().nullish(),
   "status": zod.coerce.string().nullish()
 })
 

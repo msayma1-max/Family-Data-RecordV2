@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { db, childrenTable, patientsTable, injuredTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { requireAuth } from "../lib/auth";
 import {
   ListChildrenQueryParams,
   CreateChildBody,
@@ -16,7 +17,7 @@ import {
 const router = Router();
 
 // Children
-router.get("/children", async (req, res): Promise<void> => {
+router.get("/children", requireAuth, async (req, res): Promise<void> => {
   const parsed = ListChildrenQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -43,7 +44,7 @@ router.get("/children", async (req, res): Promise<void> => {
   );
 });
 
-router.post("/children", async (req, res): Promise<void> => {
+router.post("/children", requireAuth, async (req, res): Promise<void> => {
   const parsed = CreateChildBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -64,7 +65,7 @@ router.post("/children", async (req, res): Promise<void> => {
   });
 });
 
-router.delete("/children/:id", async (req, res): Promise<void> => {
+router.delete("/children/:id", requireAuth, async (req, res): Promise<void> => {
   const params = DeleteChildParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -75,7 +76,7 @@ router.delete("/children/:id", async (req, res): Promise<void> => {
 });
 
 // Patients
-router.get("/patients", async (req, res): Promise<void> => {
+router.get("/patients", requireAuth, async (req, res): Promise<void> => {
   const parsed = ListPatientsQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -101,7 +102,7 @@ router.get("/patients", async (req, res): Promise<void> => {
   );
 });
 
-router.post("/patients", async (req, res): Promise<void> => {
+router.post("/patients", requireAuth, async (req, res): Promise<void> => {
   const parsed = CreatePatientBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -121,7 +122,7 @@ router.post("/patients", async (req, res): Promise<void> => {
   });
 });
 
-router.delete("/patients/:id", async (req, res): Promise<void> => {
+router.delete("/patients/:id", requireAuth, async (req, res): Promise<void> => {
   const params = DeletePatientParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -132,7 +133,7 @@ router.delete("/patients/:id", async (req, res): Promise<void> => {
 });
 
 // Injured
-router.get("/injured", async (req, res): Promise<void> => {
+router.get("/injured", requireAuth, async (req, res): Promise<void> => {
   const parsed = ListInjuredQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -158,7 +159,7 @@ router.get("/injured", async (req, res): Promise<void> => {
   );
 });
 
-router.post("/injured", async (req, res): Promise<void> => {
+router.post("/injured", requireAuth, async (req, res): Promise<void> => {
   const parsed = CreateInjuredBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -178,7 +179,7 @@ router.post("/injured", async (req, res): Promise<void> => {
   });
 });
 
-router.delete("/injured/:id", async (req, res): Promise<void> => {
+router.delete("/injured/:id", requireAuth, async (req, res): Promise<void> => {
   const params = DeleteInjuredParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

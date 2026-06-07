@@ -63,15 +63,15 @@ export default function BeneficiaryProfile() {
   const { data: assistancesData } = useListAssistances({ beneficiaryId: id }, {
     query: { enabled: !!id, queryKey: getListAssistancesQueryKey({ beneficiaryId: id }) }
   });
-  const { data: complaintsData } = useListComplaints({ branchId: beneficiary?.branchId }, {
-    query: { enabled: !!beneficiary?.branchId, queryKey: getListComplaintsQueryKey({ branchId: beneficiary?.branchId }) }
+  const { data: complaintsData } = useListComplaints({ beneficiaryId: id }, {
+    query: { enabled: !!id, queryKey: getListComplaintsQueryKey({ beneficiaryId: id }) }
   });
   const { data: notesData } = useListNotes({ beneficiaryId: id }, {
     query: { enabled: !!id, queryKey: getListNotesQueryKey({ beneficiaryId: id }) }
   });
   const { data: assistanceTypes } = useListAssistanceTypes();
 
-  const beneficiaryComplaints = (complaintsData || []).filter(c => c.beneficiaryId === id);
+  const beneficiaryComplaints = complaintsData || [];
 
   const createNote = useCreateNote();
   const createAssistance = useCreateAssistance();
