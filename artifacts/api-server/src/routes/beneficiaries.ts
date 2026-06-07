@@ -258,6 +258,13 @@ router.post("/beneficiaries", async (req, res): Promise<void> => {
   res.status(201).json(await formatBeneficiary(beneficiary));
 });
 
+// Returns true when the user may act on a beneficiary in `branchId`.
+// Admins can act on any branch; branch managers only on their own branch.
+function canAccessBranch(user: { role: string; branchId: number | null }, branchId: number | null): boolean {
+  if (user.role === "admin") return true;
+  return user.branchId != null && user.branchId === branchId;
+}
+
 // Get by ID
 router.get("/beneficiaries/:id", requireAuth, async (req, res): Promise<void> => {
   const params = GetBeneficiaryParams.safeParse(req.params);
@@ -277,6 +284,12 @@ router.get("/beneficiaries/:id", requireAuth, async (req, res): Promise<void> =>
     return;
   }
 
+  const user = (req as any).user;
+  if (!canAccessBranch(user, rows[0].branchId)) {
+    res.status(403).json({ error: "صلاحيات غير كافية" });
+    return;
+  }
+
   res.json(await formatBeneficiary(rows[0]));
 });
 
@@ -291,6 +304,22 @@ router.patch("/beneficiaries/:id", requireAuth, async (req, res): Promise<void> 
   const parsed = UpdateBeneficiaryBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const existingRows = await db
+    .select({ branchId: beneficiariesTable.branchId })
+    .from(beneficiariesTable)
+    .where(eq(beneficiariesTable.id, params.data.id))
+    .limit(1);
+
+  if (existingRows.length === 0) {
+    res.status(404).json({ error: "الملف غير موجود" });
+    return;
+  }
+
+  if (!canAccessBranch((req as any).user, existingRows[0].branchId)) {
+    res.status(403).json({ error: "صلاحيات غير كافية" });
     return;
   }
 
@@ -330,6 +359,22 @@ router.delete("/beneficiaries/:id", requireAuth, async (req, res): Promise<void>
     return;
   }
 
+  const existingRows = await db
+    .select({ branchId: beneficiariesTable.branchId })
+    .from(beneficiariesTable)
+    .where(eq(beneficiariesTable.id, params.data.id))
+    .limit(1);
+
+  if (existingRows.length === 0) {
+    res.status(404).json({ error: "الملف غير موجود" });
+    return;
+  }
+
+  if (!canAccessBranch((req as any).user, existingRows[0].branchId)) {
+    res.status(403).json({ error: "صلاحيات غير كافية" });
+    return;
+  }
+
   const [b] = await db
     .delete(beneficiariesTable)
     .where(eq(beneficiariesTable.id, params.data.id))
@@ -354,6 +399,22 @@ router.post("/beneficiaries/:id/transfer", requireAuth, async (req, res): Promis
   const parsed = TransferBeneficiaryBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const existingRows = await db
+    .select({ branchId: beneficiariesTable.branchId })
+    .from(beneficiariesTable)
+    .where(eq(beneficiariesTable.id, params.data.id))
+    .limit(1);
+
+  if (existingRows.length === 0) {
+    res.status(404).json({ error: "الملف غير موجود" });
+    return;
+  }
+
+  if (!canAccessBranch((req as any).user, existingRows[0].branchId)) {
+    res.status(403).json({ error: "صلاحيات غير كافية" });
     return;
   }
 
