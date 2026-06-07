@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, beneficiariesTable, branchesTable, assistancesTable } from "@workspace/db";
-import { eq, ilike, or, count, desc, and, sql } from "drizzle-orm";
+import { eq, ilike, or, count, desc, and, sql, inArray } from "drizzle-orm";
 import { requireAuth } from "../lib/auth";
 import {
   ListBeneficiariesQueryParams,
@@ -168,8 +168,9 @@ router.get("/beneficiaries", requireAuth, async (req, res): Promise<void> => {
 
   // Get branch names and assistance counts in bulk
   const branchIds = [...new Set(rows.map((r) => r.branchId))];
-  const branches = branchIds.length > 0
-    ? await db.select().from(branchesTable).where(sql`${branchesTable.id} = ANY(${branchIds})`)
+  const validBranchIds = branchIds.filter((id): id is number => id != null);
+  const branches = validBranchIds.length > 0
+    ? await db.select().from(branchesTable).where(inArray(branchesTable.id, validBranchIds))
     : [];
   const branchMap = new Map(branches.map((b) => [b.id, b.name]));
 
@@ -178,7 +179,7 @@ router.get("/beneficiaries", requireAuth, async (req, res): Promise<void> => {
     ? await db
         .select({ beneficiaryId: assistancesTable.beneficiaryId, cnt: count() })
         .from(assistancesTable)
-        .where(sql`${assistancesTable.beneficiaryId} = ANY(${beneficiaryIds})`)
+        .where(inArray(assistancesTable.beneficiaryId, beneficiaryIds))
         .groupBy(assistancesTable.beneficiaryId)
     : [];
   const countMap = new Map(assistanceCounts.map((c) => [c.beneficiaryId, Number(c.cnt)]));
@@ -190,7 +191,7 @@ router.get("/beneficiaries", requireAuth, async (req, res): Promise<void> => {
           date: assistancesTable.date,
         })
         .from(assistancesTable)
-        .where(sql`${assistancesTable.beneficiaryId} = ANY(${beneficiaryIds})`)
+        .where(inArray(assistancesTable.beneficiaryId, beneficiaryIds))
         .orderBy(assistancesTable.beneficiaryId, desc(assistancesTable.date))
     : [];
   const lastAidMap = new Map(lastAids.map((a) => [a.beneficiaryId, a.date]));
