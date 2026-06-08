@@ -2,13 +2,7 @@ uploads = []
 generated = []
 
 [[outputs]]
-id = "s8e-FZqYOZDk7zGWSsl_N"
-uri = "file://charity-app-source-code.md"
-type = "text"
-title = "الكود المصدري الكامل - نظام إدارة مؤسسة خيرية"
-
-[[outputs]]
-id = "pFpH0aiUJEp8wkLhdBjD0"
+id = "JOspvAIN_vzWTkRZyRzLh"
 uri = "file://charity-app-source-code.docx"
 type = "word_document"
 title = "الكود المصدري الكامل (Word) - نظام إدارة مؤسسة خيرية"
