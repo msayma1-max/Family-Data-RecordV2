@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "s8e-FZqYOZDk7zGWSsl_N"
+uri = "file://charity-app-source-code.md"
+type = "text"
+title = "الكود المصدري الكامل - نظام إدارة مؤسسة خيرية"
