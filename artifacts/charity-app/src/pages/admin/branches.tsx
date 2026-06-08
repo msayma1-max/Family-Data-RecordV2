@@ -30,29 +30,29 @@ export default function AdminBranches() {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold tracking-tight">إدارة الشعب</h2>
+        <h2 className="text-2xl font-bold tracking-tight">إدارة الأحياء</h2>
         
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="ml-2 h-4 w-4" />
-              إضافة شعبة
+              إضافة حي
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-md text-right rtl">
             <DialogHeader>
-              <DialogTitle>إضافة شعبة جديدة</DialogTitle>
+              <DialogTitle>إضافة حي جديدة</DialogTitle>
               <DialogDescription>
-                قم بإدخال بيانات الشعبة الجديدة.
+                قم بإدخال بيانات الحي الجديدة.
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4 pt-4">
               <div className="space-y-2">
-                <Label htmlFor="name">اسم الشعبة <span className="text-red-500">*</span></Label>
+                <Label htmlFor="name">اسم الحي <span className="text-red-500">*</span></Label>
                 <Input id="name" name="name" required />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="description">وصف الشعبة</Label>
+                <Label htmlFor="description">وصف الحي</Label>
                 <Input id="description" name="description" />
               </div>
               <Button type="submit" className="w-full" disabled={createBranch.isPending}>
@@ -68,7 +68,7 @@ export default function AdminBranches() {
           <TableHeader>
             <TableRow>
               <TableHead>الرقم</TableHead>
-              <TableHead>اسم الشعبة</TableHead>
+              <TableHead>اسم الحي</TableHead>
               <TableHead>الوصف</TableHead>
               <TableHead>تاريخ الإنشاء</TableHead>
             </TableRow>

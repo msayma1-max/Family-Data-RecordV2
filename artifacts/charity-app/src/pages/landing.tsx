@@ -61,16 +61,16 @@ export default function LandingPage() {
             </DialogContent>
           </Dialog>
 
-          {/* الشعب */}
+          {/* الأحياء */}
           <Link href="/branch-login">
             <Card className="cursor-pointer hover:border-primary hover:shadow-md transition-all group h-full">
               <CardHeader className="text-center">
                 <div className="mx-auto bg-primary/10 w-16 h-16 rounded-full flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
                   <Building className="h-8 w-8 text-primary" />
                 </div>
-                <CardTitle className="text-2xl">بوابة الشعب</CardTitle>
+                <CardTitle className="text-2xl">بوابة الأحياء</CardTitle>
                 <CardDescription className="text-base mt-2">
-                  تسجيل دخول مدراء الشعب لإدارة ملفات المستفيدين في مناطقهم
+                  تسجيل دخول مدراء الأحياء لإدارة ملفات المستفيدين في مناطقهم
                 </CardDescription>
               </CardHeader>
             </Card>

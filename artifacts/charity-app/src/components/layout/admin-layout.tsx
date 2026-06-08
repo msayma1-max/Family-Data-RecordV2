@@ -15,7 +15,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const navigation = [
     { name: "الرئيسية", href: "/admin/dashboard", icon: Home },
     { name: "المستفيدين", href: "/admin/beneficiaries", icon: Users },
-    { name: "الشعب", href: "/admin/branches", icon: GitBranch },
+    { name: "الأحياء", href: "/admin/branches", icon: GitBranch },
     { name: "المستخدمين", href: "/admin/users", icon: Settings },
     { name: "الشكاوى", href: "/admin/complaints", icon: MessageSquare },
     { name: "أنواع المساعدات", href: "/admin/assistance-types", icon: HeartHandshake },

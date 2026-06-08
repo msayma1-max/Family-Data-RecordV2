@@ -31,7 +31,7 @@ export default function AdminDashboard() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">إجمالي الشعب</CardTitle>
+            <CardTitle className="text-sm font-medium">إجمالي الأحياء</CardTitle>
             <Building className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -81,7 +81,7 @@ export default function AdminDashboard() {
 
       <Card className="col-span-4">
         <CardHeader>
-          <CardTitle>إحصائيات الشعب</CardTitle>
+          <CardTitle>إحصائيات الأحياء</CardTitle>
         </CardHeader>
         <CardContent className="pl-2">
           <div className="h-[300px]">

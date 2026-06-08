@@ -55,7 +55,7 @@ export default function Register() {
     const data = Object.fromEntries(formData.entries()) as any;
 
     if (!selectedBranchId) {
-      toast({ title: "خطأ", description: "يرجى اختيار الحي الحالي (الشعبة)", variant: "destructive" });
+      toast({ title: "خطأ", description: "يرجى اختيار الحي الحالي", variant: "destructive" });
       return;
     }
 
@@ -201,9 +201,9 @@ export default function Register() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label>الحي الحالي (الشعبة) <span className="text-red-500">*</span></Label>
+                    <Label>الحي الحالي <span className="text-red-500">*</span></Label>
                     <Select value={selectedBranchId} onValueChange={setSelectedBranchId} required>
-                      <SelectTrigger><SelectValue placeholder="اختر الحي / الشعبة" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="اختر الحي" /></SelectTrigger>
                       <SelectContent>
                         {NEIGHBORHOODS.map(n => (
                           <SelectItem key={n.id} value={n.id.toString()}>{n.name}</SelectItem>

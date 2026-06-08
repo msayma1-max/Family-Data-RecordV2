@@ -20,7 +20,7 @@ export function BranchLayout({ children }: BranchLayoutProps) {
     <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row rtl">
       <aside className="w-full md:w-64 bg-white border-l border-gray-200 flex-shrink-0">
         <div className="p-6 border-b border-gray-200">
-          <h1 className="text-xl font-bold text-primary">شعبة {user?.branchName}</h1>
+          <h1 className="text-xl font-bold text-primary">حي {user?.branchName}</h1>
           <p className="text-sm text-gray-500 mt-1">{user?.name || user?.username}</p>
         </div>
         <nav className="p-4 space-y-1">

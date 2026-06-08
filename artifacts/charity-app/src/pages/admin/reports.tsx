@@ -18,7 +18,7 @@ export default function AdminReports() {
     // Simple CSV export for branch stats as an example
     if (!branchStats) return;
     
-    const headers = ["الشعبة", "المستفيدين", "نشط", "قيد المراجعة"];
+    const headers = ["الحي", "المستفيدين", "نشط", "قيد المراجعة"];
     const rows = branchStats.map(b => [
       b.branchName, 
       b.count, 
@@ -70,7 +70,7 @@ export default function AdminReports() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
         <Card className="col-span-1">
           <CardHeader>
-            <CardTitle>المستفيدين حسب الشعبة</CardTitle>
+            <CardTitle>المستفيدين حسب الحي</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">

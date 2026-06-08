@@ -61,10 +61,10 @@ export default function AdminComplaints() {
 
         <Select value={branchFilter} onValueChange={setBranchFilter}>
           <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="الشعبة" />
+            <SelectValue placeholder="الحي" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">كل الشعب</SelectItem>
+            <SelectItem value="all">كل الأحياء</SelectItem>
             {(branches || []).map(branch => (
               <SelectItem key={branch.id} value={branch.id.toString()}>{branch.name}</SelectItem>
             ))}

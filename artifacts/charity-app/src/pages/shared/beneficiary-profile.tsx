@@ -713,7 +713,7 @@ export default function BeneficiaryProfile() {
         <TabsContent value="notes" className="mt-6">
           <div className="space-y-4">
             <div className="flex justify-between items-center">
-              <h3 className="text-lg font-medium">ملاحظات الإدارة والشعبة</h3>
+              <h3 className="text-lg font-medium">ملاحظات الإدارة والحي</h3>
               <Dialog open={isNoteOpen} onOpenChange={setIsNoteOpen}>
                 <DialogTrigger asChild>
                   <Button variant="outline" size="sm"><Plus className="h-4 w-4 ml-2" /> إضافة ملاحظة</Button>

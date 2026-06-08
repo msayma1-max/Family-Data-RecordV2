@@ -23,7 +23,7 @@ export default function BranchLogin() {
       await login({ username, password });
       toast({
         title: "تم تسجيل الدخول بنجاح",
-        description: "مرحباً بك في لوحة تحكم الشعبة",
+        description: "مرحباً بك في لوحة تحكم الحي",
       });
       setLocation("/branch/dashboard");
     } catch (error) {
@@ -44,8 +44,8 @@ export default function BranchLogin() {
           <div className="mx-auto bg-primary/10 w-16 h-16 rounded-full flex items-center justify-center mb-4">
             <Building className="h-8 w-8 text-primary" />
           </div>
-          <CardTitle className="text-2xl">تسجيل دخول الشعبة</CardTitle>
-          <CardDescription>أدخل بيانات الاعتماد الخاصة بالشعبة</CardDescription>
+          <CardTitle className="text-2xl">تسجيل دخول الحي</CardTitle>
+          <CardDescription>أدخل بيانات الاعتماد الخاصة بالحي</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">

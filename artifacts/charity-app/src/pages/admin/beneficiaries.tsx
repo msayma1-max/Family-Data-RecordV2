@@ -87,7 +87,7 @@ export default function AdminBeneficiaries() {
           size="sm"
           onClick={() => { setBranchFilter(null); setPage(1); }}
         >
-          جميع الشعب
+          جميع الأحياء
         </Button>
         {BRANCHES.map(b => (
           <Button
@@ -154,7 +154,7 @@ export default function AdminBeneficiaries() {
               <TableHead>الاسم الرباعي</TableHead>
               <TableHead>رقم الهوية</TableHead>
               <TableHead>رقم الجوال</TableHead>
-              <TableHead>الشعبة</TableHead>
+              <TableHead>الحي</TableHead>
               <TableHead>الحالة الاجتماعية</TableHead>
               <TableHead>أفراد الأسرة</TableHead>
               <TableHead>حالة الملف</TableHead>

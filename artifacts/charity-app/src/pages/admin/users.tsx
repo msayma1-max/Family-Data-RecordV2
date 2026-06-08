@@ -38,7 +38,7 @@ export default function AdminUsers() {
 
   const roleMap: Record<string, string> = {
     admin: "مدير نظام",
-    branch_manager: "مدير شعبة",
+    branch_manager: "مدير حي",
     beneficiary: "مستفيد"
   };
 
@@ -80,14 +80,14 @@ export default function AdminUsers() {
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="admin">مدير نظام</SelectItem>
-                    <SelectItem value="branch_manager">مدير شعبة</SelectItem>
+                    <SelectItem value="branch_manager">مدير حي</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="branchId">الشعبة (لمدراء الشعب)</Label>
+                <Label htmlFor="branchId">الحي (لمدراء الأحياء)</Label>
                 <Select name="branchId">
-                  <SelectTrigger><SelectValue placeholder="اختر الشعبة" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="اختر الحي" /></SelectTrigger>
                   <SelectContent>
                     {(branches || []).map(branch => (
                       <SelectItem key={branch.id} value={branch.id.toString()}>{branch.name}</SelectItem>
@@ -110,7 +110,7 @@ export default function AdminUsers() {
               <TableHead>الاسم</TableHead>
               <TableHead>اسم المستخدم</TableHead>
               <TableHead>الدور</TableHead>
-              <TableHead>الشعبة</TableHead>
+              <TableHead>الحي</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

@@ -108,7 +108,7 @@ export default function Inquiry() {
                   <p className="font-semibold text-primary">{beneficiary.fileNumber}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-gray-500 mb-1">الشعبة التابع لها</p>
+                  <p className="text-sm text-gray-500 mb-1">الحي التابع لها</p>
                   <p className="font-semibold">{beneficiary.branchName}</p>
                 </div>
                 <div>
