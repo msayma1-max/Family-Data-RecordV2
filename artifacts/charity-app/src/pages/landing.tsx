@@ -57,9 +57,6 @@ export default function LandingPage() {
                 <Button size="lg" variant="outline" className="w-full text-lg h-16" onClick={() => setLocation('/inquiry')}>
                   استعلام عن ملف
                 </Button>
-                <Button size="lg" variant="outline" className="w-full text-lg h-16" onClick={() => setLocation('/payment-account')}>
-                  إضافة حساب لاستلام المساعدات
-                </Button>
               </div>
             </DialogContent>
           </Dialog>
