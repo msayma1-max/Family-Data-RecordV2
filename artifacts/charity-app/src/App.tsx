@@ -12,6 +12,7 @@ import AdminLogin from "@/pages/admin-login";
 import BranchLogin from "@/pages/branch-login";
 import Inquiry from "@/pages/inquiry";
 import Register from "@/pages/register";
+import PaymentAccount from "@/pages/payment-account";
 import NotFound from "@/pages/not-found";
 
 import AdminDashboard from "@/pages/admin/dashboard";
@@ -35,6 +36,7 @@ function Router() {
       <Route path="/branch-login" component={BranchLogin} />
       <Route path="/inquiry" component={Inquiry} />
       <Route path="/register" component={Register} />
+      <Route path="/payment-account" component={PaymentAccount} />
       
       {/* Admin Routes */}
       <Route path="/admin/dashboard">

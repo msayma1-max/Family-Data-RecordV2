@@ -585,6 +585,43 @@ export const DeleteChildParams = zod.object({
 
 
 /**
+ * @summary List payment accounts for a beneficiary
+ */
+export const ListPaymentAccountsQueryParams = zod.object({
+  "beneficiaryId": zod.coerce.number()
+})
+
+export const ListPaymentAccountsResponseItem = zod.object({
+  "id": zod.number(),
+  "beneficiaryId": zod.number(),
+  "accountType": zod.enum(['bank', 'paypal', 'jawwal_pay']),
+  "bankIdentifierType": zod.union([zod.literal('mobile'),zod.literal('iban'),zod.literal(null)]).nullish(),
+  "accountValue": zod.string(),
+  "createdAt": zod.string()
+})
+export const ListPaymentAccountsResponse = zod.array(ListPaymentAccountsResponseItem)
+
+
+/**
+ * @summary Add payment account for a beneficiary (public, by national ID)
+ */
+export const CreatePaymentAccountBody = zod.object({
+  "nationalId": zod.string(),
+  "accountType": zod.enum(['bank', 'paypal', 'jawwal_pay']),
+  "bankIdentifierType": zod.union([zod.literal('mobile'),zod.literal('iban'),zod.literal(null)]).nullish(),
+  "accountValue": zod.string()
+})
+
+
+/**
+ * @summary Delete payment account
+ */
+export const DeletePaymentAccountParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
  * @summary List patients for a beneficiary
  */
 export const ListPatientsQueryParams = zod.object({

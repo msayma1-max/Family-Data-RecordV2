@@ -2,3 +2,4 @@
 - [Auth module import](auth-import.md) — import User/LoginInput as `import type { User, LoginInput } from "@workspace/api-client-react"` not from the sub-path `/api.schemas`.
 - [Logout mutation](logout-mutation.md) — useLogout().mutateAsync() takes no arguments; passing `{}` causes TS2345 error.
 - [Drizzle array IN clause](drizzle-array-in-clause.md) — never raw `sql\`col = ANY(${jsArray})\`` (binds as `ANY(($1))`, 500s at runtime); use `inArray(col, arr)` with empty-array guards.
+- [Branch-scoping authz](branch-scoping-authz.md) — every staff endpoint on beneficiary-linked data must enforce `canAccessBranch` (admin=any, manager=own branch) → 403, not just requireAuth.

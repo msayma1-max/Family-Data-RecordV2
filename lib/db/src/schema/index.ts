@@ -8,4 +8,5 @@ export * from "./notes";
 export * from "./children";
 export * from "./patients";
 export * from "./injured";
+export * from "./payment_accounts";
 export * from "./sessions";

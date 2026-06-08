@@ -649,6 +649,62 @@ paths:
         "204":
           description: Deleted
 
+  # Payment Accounts
+  /payment-accounts:
+    get:
+      operationId: listPaymentAccounts
+      tags: [paymentAccounts]
+      summary: List payment accounts for a beneficiary
+      parameters:
+        - name: beneficiaryId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of payment accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaymentAccount"
+    post:
+      operationId: createPaymentAccount
+      tags: [paymentAccounts]
+      summary: Add payment account for a beneficiary (public, by national ID)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentAccountInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentAccount"
+        "404":
+          description: Beneficiary not found
+
+  /payment-accounts/{id}:
+    delete:
+      operationId: deletePaymentAccount
+      tags: [paymentAccounts]
+      summary: Delete payment account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
   # Patients
   /patients:
     get:
@@ -1271,6 +1327,40 @@ components:
           type: ["string", "null"]
         guardianPhone:
           type: ["string", "null"]
+
+    PaymentAccount:
+      type: object
+      required: [id, beneficiaryId, accountType, accountValue, createdAt]
+      properties:
+        id:
+          type: integer
+        beneficiaryId:
+          type: integer
+        accountType:
+          type: string
+          enum: [bank, paypal, jawwal_pay]
+        bankIdentifierType:
+          type: ["string", "null"]
+          enum: [mobile, iban, null]
+        accountValue:
+          type: string
+        createdAt:
+          type: string
+
+    PaymentAccountInput:
+      type: object
+      required: [nationalId, accountType, accountValue]
+      properties:
+        nationalId:
+          type: string
+        accountType:
+          type: string
+          enum: [bank, paypal, jawwal_pay]
+        bankIdentifierType:
+          type: ["string", "null"]
+          enum: [mobile, iban, null]
+        accountValue:
+          type: string
 
     Patient:
       type: object

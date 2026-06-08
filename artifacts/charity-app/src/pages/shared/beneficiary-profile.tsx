@@ -16,13 +16,15 @@ import {
   useCreateInjured,
   useCreateComplaint,
   useListAssistanceTypes,
+  useListPaymentAccounts,
   getListNotesQueryKey,
   getListAssistancesQueryKey,
   getGetBeneficiaryQueryKey,
   getListChildrenQueryKey,
   getListPatientsQueryKey,
   getListInjuredQueryKey,
-  getListComplaintsQueryKey
+  getListComplaintsQueryKey,
+  getListPaymentAccountsQueryKey
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -35,7 +37,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FileText, User, Users, HeartPulse, Activity, Gift, MessageSquare, Plus, Pencil, Save, X } from "lucide-react";
+import { FileText, User, Users, HeartPulse, Activity, Gift, MessageSquare, Plus, Pencil, Save, X, Wallet } from "lucide-react";
 
 export default function BeneficiaryProfile() {
   const [isAdminMatch, adminParams] = useRoute("/admin/beneficiary/:id");
@@ -70,6 +72,9 @@ export default function BeneficiaryProfile() {
     query: { enabled: !!id, queryKey: getListNotesQueryKey({ beneficiaryId: id }) }
   });
   const { data: assistanceTypes } = useListAssistanceTypes();
+  const { data: paymentAccountsData } = useListPaymentAccounts({ beneficiaryId: id }, {
+    query: { enabled: !!id, queryKey: getListPaymentAccountsQueryKey({ beneficiaryId: id }) }
+  });
 
   const beneficiaryComplaints = complaintsData || [];
 
@@ -409,6 +414,7 @@ export default function BeneficiaryProfile() {
           <TabsTrigger value="patients"><HeartPulse className="ml-2 h-4 w-4"/>المرضى</TabsTrigger>
           <TabsTrigger value="injured"><Activity className="ml-2 h-4 w-4"/>الجرحى</TabsTrigger>
           <TabsTrigger value="assistances"><Gift className="ml-2 h-4 w-4"/>الاستفادات</TabsTrigger>
+          <TabsTrigger value="accounts"><Wallet className="ml-2 h-4 w-4"/>حسابات الاستلام</TabsTrigger>
           <TabsTrigger value="complaints"><MessageSquare className="ml-2 h-4 w-4"/>الشكاوى</TabsTrigger>
           <TabsTrigger value="notes"><FileText className="ml-2 h-4 w-4"/>الملاحظات</TabsTrigger>
         </TabsList>
@@ -660,6 +666,44 @@ export default function BeneficiaryProfile() {
                   ))}
                   {(!assistancesData || assistancesData.length === 0) && (
                     <TableRow><TableCell colSpan={3} className="text-center py-4">لا يوجد استفادات مسجلة</TableCell></TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="accounts" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>حسابات استلام المساعدات</CardTitle>
+              <CardDescription>الحسابات البنكية والمحافظ الإلكترونية التي أضافها المستفيد</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>نوع الحساب</TableHead>
+                    <TableHead>طريقة الإدخال</TableHead>
+                    <TableHead>البيانات</TableHead>
+                    <TableHead>تاريخ الإضافة</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(paymentAccountsData || []).map((acc) => {
+                    const typeLabel: Record<string, string> = { bank: "بنك", paypal: "محفظة باي بال", jawwal_pay: "محفظة جوال بي" };
+                    const idLabel: Record<string, string> = { mobile: "رقم الجوال", iban: "رقم الآيبان" };
+                    return (
+                      <TableRow key={acc.id}>
+                        <TableCell>{typeLabel[acc.accountType] || acc.accountType}</TableCell>
+                        <TableCell>{acc.bankIdentifierType ? (idLabel[acc.bankIdentifierType] || acc.bankIdentifierType) : '-'}</TableCell>
+                        <TableCell dir="ltr" className="text-right">{acc.accountValue}</TableCell>
+                        <TableCell>{new Date(acc.createdAt).toLocaleDateString('ar-EG')}</TableCell>
+                      </TableRow>
+                    );
+                  })}
+                  {(!paymentAccountsData || paymentAccountsData.length === 0) && (
+                    <TableRow><TableCell colSpan={4} className="text-center py-4">لا يوجد حسابات مسجلة</TableCell></TableRow>
                   )}
                 </TableBody>
               </Table>

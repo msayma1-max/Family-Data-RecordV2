@@ -372,6 +372,64 @@ export interface ChildInput {
   guardianPhone?: string | null;
 }
 
+export type PaymentAccountAccountType = typeof PaymentAccountAccountType[keyof typeof PaymentAccountAccountType];
+
+
+export const PaymentAccountAccountType = {
+  bank: 'bank',
+  paypal: 'paypal',
+  jawwal_pay: 'jawwal_pay',
+} as const;
+
+/**
+ * @nullable
+ */
+export type PaymentAccountBankIdentifierType = typeof PaymentAccountBankIdentifierType[keyof typeof PaymentAccountBankIdentifierType] | null;
+
+
+export const PaymentAccountBankIdentifierType = {
+  mobile: 'mobile',
+  iban: 'iban',
+} as const;
+
+export interface PaymentAccount {
+  id: number;
+  beneficiaryId: number;
+  accountType: PaymentAccountAccountType;
+  /** @nullable */
+  bankIdentifierType?: PaymentAccountBankIdentifierType;
+  accountValue: string;
+  createdAt: string;
+}
+
+export type PaymentAccountInputAccountType = typeof PaymentAccountInputAccountType[keyof typeof PaymentAccountInputAccountType];
+
+
+export const PaymentAccountInputAccountType = {
+  bank: 'bank',
+  paypal: 'paypal',
+  jawwal_pay: 'jawwal_pay',
+} as const;
+
+/**
+ * @nullable
+ */
+export type PaymentAccountInputBankIdentifierType = typeof PaymentAccountInputBankIdentifierType[keyof typeof PaymentAccountInputBankIdentifierType] | null;
+
+
+export const PaymentAccountInputBankIdentifierType = {
+  mobile: 'mobile',
+  iban: 'iban',
+} as const;
+
+export interface PaymentAccountInput {
+  nationalId: string;
+  accountType: PaymentAccountInputAccountType;
+  /** @nullable */
+  bankIdentifierType?: PaymentAccountInputBankIdentifierType;
+  accountValue: string;
+}
+
 export interface Patient {
   id: number;
   beneficiaryId: number;
@@ -519,6 +577,10 @@ beneficiaryId: number;
 };
 
 export type ListChildrenParams = {
+beneficiaryId: number;
+};
+
+export type ListPaymentAccountsParams = {
 beneficiaryId: number;
 };
 

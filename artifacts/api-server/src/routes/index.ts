@@ -8,6 +8,7 @@ import assistancesRouter from "./assistances";
 import complaintsRouter from "./complaints";
 import notesRouter from "./notes";
 import familyMembersRouter from "./family_members";
+import paymentAccountsRouter from "./payment_accounts";
 import reportsRouter from "./reports";
 
 const router: IRouter = Router();
@@ -21,6 +22,7 @@ router.use(assistancesRouter);
 router.use(complaintsRouter);
 router.use(notesRouter);
 router.use(familyMembersRouter);
+router.use(paymentAccountsRouter);
 router.use(reportsRouter);
 
 export default router;
