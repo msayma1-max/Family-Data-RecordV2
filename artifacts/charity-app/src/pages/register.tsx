@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCreateBeneficiary, useCreateChild, useCreatePatient, useCreateInjured } from "@workspace/api-client-react";
+import { useCreateBeneficiary, useCreateChild, useCreatePatient, useCreateInjured, useCreatePaymentAccount } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +23,31 @@ const NEIGHBORHOODS: { id: number; name: string }[] = [
 type Child = { name: string; nationalId: string; dateOfBirth: string; guardianName: string; guardianNationalId: string; guardianPhone: string };
 type Patient = { name: string; nationalId: string; phone: string; condition: string; needs: string };
 type Injured = { name: string; nationalId: string; phone: string; injuryDate: string; injuryType: string };
+type AccountType = "bank" | "paypal" | "jawwal_pay";
+type BankIdentifier = "mobile" | "iban";
+type PaymentAcct = { accountType: AccountType; bankIdentifierType: BankIdentifier; accountValue: string };
+
+const accountTypeLabels: Record<AccountType, string> = {
+  bank: "بنك",
+  paypal: "محفظة باي بال",
+  jawwal_pay: "محفظة جوال بي",
+};
+
+const accountValueLabel = (acct: PaymentAcct): string => {
+  if (acct.accountType === "bank") {
+    return acct.bankIdentifierType === "mobile" ? "رقم الجوال" : "رقم الآيبان (IBAN)";
+  }
+  if (acct.accountType === "paypal") return "البريد الإلكتروني أو رقم الجوال لحساب باي بال";
+  return "رقم الجوال لمحفظة جوال بي";
+};
+
+const accountValuePlaceholder = (acct: PaymentAcct): string => {
+  if (acct.accountType === "bank") {
+    return acct.bankIdentifierType === "mobile" ? "أدخل رقم الجوال" : "PS00 0000 0000 0000 0000 0000 00";
+  }
+  if (acct.accountType === "paypal") return "أدخل البريد الإلكتروني أو رقم الجوال";
+  return "أدخل رقم الجوال";
+};
 
 export default function Register() {
   const { toast } = useToast();
@@ -30,6 +55,7 @@ export default function Register() {
   const createChild = useCreateChild();
   const createPatient = useCreatePatient();
   const createInjured = useCreateInjured();
+  const createPaymentAccount = useCreatePaymentAccount();
 
   const [successFileNumber, setSuccessFileNumber] = useState<string | null>(null);
   const [selectedBranchId, setSelectedBranchId] = useState<string>("");
@@ -37,10 +63,12 @@ export default function Register() {
   const [children, setChildren] = useState<Child[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [injured, setInjured] = useState<Injured[]>([]);
+  const [paymentAccounts, setPaymentAccounts] = useState<PaymentAcct[]>([]);
 
   const emptyChild = (): Child => ({ name: "", nationalId: "", dateOfBirth: "", guardianName: "", guardianNationalId: "", guardianPhone: "" });
   const emptyPatient = (): Patient => ({ name: "", nationalId: "", phone: "", condition: "", needs: "" });
   const emptyInjured = (): Injured => ({ name: "", nationalId: "", phone: "", injuryDate: "", injuryType: "" });
+  const emptyPaymentAccount = (): PaymentAcct => ({ accountType: "bank", bankIdentifierType: "mobile", accountValue: "" });
 
   const updateChild = (i: number, field: keyof Child, value: string) =>
     setChildren(prev => prev.map((c, idx) => idx === i ? { ...c, [field]: value } : c));
@@ -48,6 +76,8 @@ export default function Register() {
     setPatients(prev => prev.map((p, idx) => idx === i ? { ...p, [field]: value } : p));
   const updateInjured = (i: number, field: keyof Injured, value: string) =>
     setInjured(prev => prev.map((inj, idx) => idx === i ? { ...inj, [field]: value } : inj));
+  const updatePaymentAccount = (i: number, patch: Partial<PaymentAcct>) =>
+    setPaymentAccounts(prev => prev.map((a, idx) => idx === i ? { ...a, ...patch } : a));
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -81,7 +111,18 @@ export default function Register() {
         .filter(inj => inj.name.trim())
         .map(inj => createInjured.mutateAsync({ data: { beneficiaryId, ...inj } }));
 
-      await Promise.allSettled([...childPromises, ...patientPromises, ...injuredPromises]);
+      const paymentAccountPromises = paymentAccounts
+        .filter(a => a.accountValue.trim())
+        .map(a => createPaymentAccount.mutateAsync({
+          data: {
+            nationalId: data.nationalId,
+            accountType: a.accountType,
+            bankIdentifierType: a.accountType === "bank" ? a.bankIdentifierType : null,
+            accountValue: a.accountValue.trim(),
+          },
+        }));
+
+      await Promise.allSettled([...childPromises, ...patientPromises, ...injuredPromises, ...paymentAccountPromises]);
 
       setSuccessFileNumber(result.fileNumber);
       window.scrollTo(0, 0);
@@ -418,6 +459,74 @@ export default function Register() {
                       <div className="space-y-1 md:col-span-2">
                         <Label>نوع الإصابة</Label>
                         <Input value={inj.injuryType} onChange={e => updateInjured(i, "injuryType", e.target.value)} placeholder="مثال: شظايا، كسر، حرق..." />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </section>
+
+              {/* القسم السابع: حسابات استلام المساعدات */}
+              <section className="space-y-4">
+                <div className="flex items-center justify-between border-b pb-2">
+                  <h3 className="text-lg font-semibold">حسابات استلام المساعدات</h3>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setPaymentAccounts(prev => [...prev, emptyPaymentAccount()])}>
+                    <Plus className="h-4 w-4 ml-1" />
+                    إضافة حساب
+                  </Button>
+                </div>
+                <p className="text-sm text-gray-500">أضف حساباً بنكياً أو محفظة إلكترونية لاستلام المساعدات المالية (اختياري)</p>
+                {paymentAccounts.length === 0 && (
+                  <p className="text-sm text-gray-400 text-center py-2">لا توجد حسابات مضافة بعد</p>
+                )}
+                {paymentAccounts.map((acct, i) => (
+                  <div key={i} className="border rounded-lg p-4 space-y-3 bg-gray-50 relative">
+                    <button
+                      type="button"
+                      className="absolute top-3 left-3 text-gray-400 hover:text-red-500 transition-colors"
+                      onClick={() => setPaymentAccounts(prev => prev.filter((_, idx) => idx !== i))}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                    <p className="font-medium text-sm text-gray-600">الحساب {i + 1}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label>نوع الحساب <span className="text-red-500">*</span></Label>
+                        <Select
+                          value={acct.accountType}
+                          onValueChange={(v) => updatePaymentAccount(i, { accountType: v as AccountType, accountValue: "" })}
+                        >
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {(Object.keys(accountTypeLabels) as AccountType[]).map(type => (
+                              <SelectItem key={type} value={type}>{accountTypeLabels[type]}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      {acct.accountType === "bank" && (
+                        <div className="space-y-1">
+                          <Label>طريقة استلام الحوالة البنكية <span className="text-red-500">*</span></Label>
+                          <Select
+                            value={acct.bankIdentifierType}
+                            onValueChange={(v) => updatePaymentAccount(i, { bankIdentifierType: v as BankIdentifier, accountValue: "" })}
+                          >
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="mobile">رقم الجوال</SelectItem>
+                              <SelectItem value="iban">رقم الآيبان (IBAN)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
+                      <div className="space-y-1 md:col-span-2">
+                        <Label>{accountValueLabel(acct)} <span className="text-red-500">*</span></Label>
+                        <Input
+                          value={acct.accountValue}
+                          onChange={e => updatePaymentAccount(i, { accountValue: e.target.value })}
+                          placeholder={accountValuePlaceholder(acct)}
+                          dir={acct.accountType === "bank" && acct.bankIdentifierType === "iban" ? "ltr" : "rtl"}
+                          className={acct.accountType === "bank" && acct.bankIdentifierType === "iban" ? "text-right" : ""}
+                        />
                       </div>
                     </div>
                   </div>
