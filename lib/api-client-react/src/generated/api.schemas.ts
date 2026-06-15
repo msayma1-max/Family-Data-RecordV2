@@ -242,6 +242,61 @@ export interface BeneficiaryListResponse {
   limit: number;
 }
 
+export interface BeneficiaryImportRow {
+  fullName: string;
+  nationalId: string;
+  phone: string;
+  /** @nullable */
+  dateOfBirth?: string | null;
+  /** @nullable */
+  gender?: string | null;
+  /** @nullable */
+  socialStatus?: string | null;
+  /** @nullable */
+  familyMembersCount?: number | null;
+  /** @nullable */
+  spouseName?: string | null;
+  /** @nullable */
+  spouseNationalId?: string | null;
+  /** @nullable */
+  spouseDateOfBirth?: string | null;
+  /** @nullable */
+  spousePhone?: string | null;
+  /** @nullable */
+  residencyStatus?: string | null;
+  /** @nullable */
+  originalArea?: string | null;
+  /** @nullable */
+  originalAddress?: string | null;
+  /** @nullable */
+  currentNeighborhood?: string | null;
+  /** @nullable */
+  housingType?: string | null;
+  /** @nullable */
+  propertyDamage?: string | null;
+  /** @nullable */
+  notes?: string | null;
+}
+
+export interface BeneficiaryImportInput {
+  /** @nullable */
+  targetBranchId?: number | null;
+  rows: BeneficiaryImportRow[];
+}
+
+export interface BeneficiaryImportError {
+  row: number;
+  /** @nullable */
+  nationalId?: string | null;
+  message: string;
+}
+
+export interface BeneficiaryImportResult {
+  created: number;
+  skipped: number;
+  errors: BeneficiaryImportError[];
+}
+
 export interface TransferInput {
   branchId: number;
 }
@@ -548,6 +603,45 @@ limit?: number | null;
 
 export type LookupBeneficiaryParams = {
 nationalId: string;
+};
+
+export type ExportBeneficiariesParams = {
+/**
+ * Comma-separated branch IDs (admin only; ignored for branch managers)
+ * @nullable
+ */
+branchIds?: string | null;
+/**
+ * @nullable
+ */
+status?: string | null;
+/**
+ * @nullable
+ */
+socialStatus?: string | null;
+/**
+ * @nullable
+ */
+residencyStatus?: string | null;
+/**
+ * all | never_received | received | last_before
+ * @nullable
+ */
+aidCondition?: string | null;
+/**
+ * YYYY-MM-DD (required when aidCondition=last_before)
+ * @nullable
+ */
+lastAidBefore?: string | null;
+/**
+ * all | received_type | not_received_type
+ * @nullable
+ */
+assistanceTypeMode?: string | null;
+/**
+ * @nullable
+ */
+assistanceTypeId?: number | null;
 };
 
 export type ListAssistancesParams = {

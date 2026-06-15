@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, beneficiariesTable, branchesTable, assistancesTable } from "@workspace/db";
-import { eq, ilike, or, count, desc, and, sql, inArray } from "drizzle-orm";
+import { eq, ilike, or, count, desc, and, sql, inArray, exists, notExists, gte, type SQL } from "drizzle-orm";
 import { requireAuth } from "../lib/auth";
 import {
   ListBeneficiariesQueryParams,
@@ -12,6 +12,8 @@ import {
   DeleteBeneficiaryParams,
   TransferBeneficiaryParams,
   TransferBeneficiaryBody,
+  ExportBeneficiariesQueryParams,
+  ImportBeneficiariesBody,
 } from "@workspace/api-zod";
 
 const router = Router();
@@ -20,6 +22,99 @@ function generateFileNumber(): string {
   const ts = Date.now().toString().slice(-6);
   const rand = Math.floor(Math.random() * 1000).toString().padStart(3, "0");
   return `BEN-${ts}-${rand}`;
+}
+
+const MAX_IMPORT_ROWS = 2000;
+
+function cleanStr(v: string | null | undefined): string | null {
+  if (v == null) return null;
+  const t = String(v).trim();
+  return t === "" ? null : t;
+}
+
+// Allowed values for the enum-like beneficiary fields. These mirror the options
+// offered by the registration form so imported data stays consistent with the
+// rest of the system (filters, reports, dropdowns).
+const ALLOWED_GENDER = ["ذكر", "أنثى"];
+const ALLOWED_SOCIAL_STATUS = ["متزوج", "أعزب فوق 40 عام", "مطلق", "أرملة"];
+const ALLOWED_RESIDENCY = ["نازح", "مقيم"];
+const ALLOWED_HOUSING = ["ملك", "إيجار"];
+const ALLOWED_DAMAGE = ["ضرر كلي", "ضرر جزئي", "لا يوجد"];
+const MAX_FAMILY_MEMBERS = 100;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidDate(s: string): boolean {
+  if (!DATE_RE.test(s)) return false;
+  const d = new Date(s);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+// Validates the optional enum/date/number fields of an import row. Required-field
+// and dedup checks are handled separately. Returns an Arabic error message, or
+// null when the row's optional fields are acceptable.
+function validateImportRowFields(r: {
+  dateOfBirth?: string | null;
+  spouseDateOfBirth?: string | null;
+  gender?: string | null;
+  socialStatus?: string | null;
+  residencyStatus?: string | null;
+  housingType?: string | null;
+  propertyDamage?: string | null;
+  familyMembersCount?: number | null;
+}): string | null {
+  const gender = cleanStr(r.gender);
+  if (gender && !ALLOWED_GENDER.includes(gender)) {
+    return `قيمة الجنس غير صحيحة (المسموح: ${ALLOWED_GENDER.join("، ")})`;
+  }
+  const social = cleanStr(r.socialStatus);
+  if (social && !ALLOWED_SOCIAL_STATUS.includes(social)) {
+    return `الحالة الاجتماعية غير صحيحة (المسموح: ${ALLOWED_SOCIAL_STATUS.join("، ")})`;
+  }
+  const residency = cleanStr(r.residencyStatus);
+  if (residency && !ALLOWED_RESIDENCY.includes(residency)) {
+    return `حالة النزوح غير صحيحة (المسموح: ${ALLOWED_RESIDENCY.join("، ")})`;
+  }
+  const housing = cleanStr(r.housingType);
+  if (housing && !ALLOWED_HOUSING.includes(housing)) {
+    return `نوع السكن غير صحيح (المسموح: ${ALLOWED_HOUSING.join("، ")})`;
+  }
+  const damage = cleanStr(r.propertyDamage);
+  if (damage && !ALLOWED_DAMAGE.includes(damage)) {
+    return `قيمة الأضرار غير صحيحة (المسموح: ${ALLOWED_DAMAGE.join("، ")})`;
+  }
+  if (r.familyMembersCount != null) {
+    const n = r.familyMembersCount;
+    if (!Number.isInteger(n) || n < 0 || n > MAX_FAMILY_MEMBERS) {
+      return `عدد أفراد الأسرة يجب أن يكون رقماً صحيحاً بين 0 و ${MAX_FAMILY_MEMBERS}`;
+    }
+  }
+  const dob = cleanStr(r.dateOfBirth);
+  if (dob && !isValidDate(dob)) {
+    return "تاريخ الميلاد غير صحيح (الصيغة المطلوبة YYYY-MM-DD)";
+  }
+  const sdob = cleanStr(r.spouseDateOfBirth);
+  if (sdob && !isValidDate(sdob)) {
+    return "تاريخ ميلاد الزوج/الزوجة غير صحيح (الصيغة المطلوبة YYYY-MM-DD)";
+  }
+  return null;
+}
+
+// Inserts a beneficiary, retrying with a fresh file number on the rare chance of
+// a generated file-number collision. Other unique violations (e.g. national ID)
+// surface after the retries are exhausted.
+async function insertBeneficiaryWithFileNumber(
+  values: Omit<typeof beneficiariesTable.$inferInsert, "fileNumber">,
+): Promise<void> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await db.insert(beneficiariesTable).values({ ...values, fileNumber: generateFileNumber() });
+      return;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
 }
 
 async function formatBeneficiary(b: typeof beneficiariesTable.$inferSelect) {
@@ -63,6 +158,66 @@ async function formatBeneficiary(b: typeof beneficiariesTable.$inferSelect) {
     notes: b.notes,
     createdAt: b.createdAt.toISOString(),
   };
+}
+
+// Enriches a batch of beneficiary rows with branch name, assistance count and
+// last assistance date using bulk queries (avoids N+1). Used by list + export.
+async function enrichBeneficiaries(rows: (typeof beneficiariesTable.$inferSelect)[]) {
+  if (rows.length === 0) return [];
+
+  const branchIds = [...new Set(rows.map((r) => r.branchId))];
+  const validBranchIds = branchIds.filter((id): id is number => id != null);
+  const branches = validBranchIds.length > 0
+    ? await db.select().from(branchesTable).where(inArray(branchesTable.id, validBranchIds))
+    : [];
+  const branchMap = new Map(branches.map((b) => [b.id, b.name]));
+
+  const beneficiaryIds = rows.map((r) => r.id);
+  const assistanceCounts = await db
+    .select({ beneficiaryId: assistancesTable.beneficiaryId, cnt: count() })
+    .from(assistancesTable)
+    .where(inArray(assistancesTable.beneficiaryId, beneficiaryIds))
+    .groupBy(assistancesTable.beneficiaryId);
+  const countMap = new Map(assistanceCounts.map((c) => [c.beneficiaryId, Number(c.cnt)]));
+
+  const lastAids = await db
+    .selectDistinctOn([assistancesTable.beneficiaryId], {
+      beneficiaryId: assistancesTable.beneficiaryId,
+      date: assistancesTable.date,
+    })
+    .from(assistancesTable)
+    .where(inArray(assistancesTable.beneficiaryId, beneficiaryIds))
+    .orderBy(assistancesTable.beneficiaryId, desc(assistancesTable.date));
+  const lastAidMap = new Map(lastAids.map((a) => [a.beneficiaryId, a.date]));
+
+  return rows.map((b) => ({
+    id: b.id,
+    fileNumber: b.fileNumber,
+    fullName: b.fullName,
+    nationalId: b.nationalId,
+    phone: b.phone,
+    dateOfBirth: b.dateOfBirth,
+    gender: b.gender,
+    socialStatus: b.socialStatus,
+    familyMembersCount: b.familyMembersCount,
+    spouseName: b.spouseName,
+    spouseNationalId: b.spouseNationalId,
+    spouseDateOfBirth: b.spouseDateOfBirth,
+    spousePhone: b.spousePhone,
+    residencyStatus: b.residencyStatus,
+    originalArea: b.originalArea,
+    originalAddress: b.originalAddress,
+    currentNeighborhood: b.currentNeighborhood,
+    housingType: b.housingType,
+    propertyDamage: b.propertyDamage,
+    branchId: b.branchId,
+    branchName: branchMap.get(b.branchId) ?? null,
+    status: b.status,
+    assistanceCount: countMap.get(b.id) ?? 0,
+    lastAssistanceDate: lastAidMap.get(b.id) ?? null,
+    notes: b.notes,
+    createdAt: b.createdAt.toISOString(),
+  }));
 }
 
 // Public lookup
@@ -165,65 +320,7 @@ router.get("/beneficiaries", requireAuth, async (req, res): Promise<void> => {
     .offset(offset);
 
   const rows = await query;
-
-  // Get branch names and assistance counts in bulk
-  const branchIds = [...new Set(rows.map((r) => r.branchId))];
-  const validBranchIds = branchIds.filter((id): id is number => id != null);
-  const branches = validBranchIds.length > 0
-    ? await db.select().from(branchesTable).where(inArray(branchesTable.id, validBranchIds))
-    : [];
-  const branchMap = new Map(branches.map((b) => [b.id, b.name]));
-
-  const beneficiaryIds = rows.map((r) => r.id);
-  const assistanceCounts = beneficiaryIds.length > 0
-    ? await db
-        .select({ beneficiaryId: assistancesTable.beneficiaryId, cnt: count() })
-        .from(assistancesTable)
-        .where(inArray(assistancesTable.beneficiaryId, beneficiaryIds))
-        .groupBy(assistancesTable.beneficiaryId)
-    : [];
-  const countMap = new Map(assistanceCounts.map((c) => [c.beneficiaryId, Number(c.cnt)]));
-
-  const lastAids = beneficiaryIds.length > 0
-    ? await db
-        .selectDistinctOn([assistancesTable.beneficiaryId], {
-          beneficiaryId: assistancesTable.beneficiaryId,
-          date: assistancesTable.date,
-        })
-        .from(assistancesTable)
-        .where(inArray(assistancesTable.beneficiaryId, beneficiaryIds))
-        .orderBy(assistancesTable.beneficiaryId, desc(assistancesTable.date))
-    : [];
-  const lastAidMap = new Map(lastAids.map((a) => [a.beneficiaryId, a.date]));
-
-  const data = rows.map((b) => ({
-    id: b.id,
-    fileNumber: b.fileNumber,
-    fullName: b.fullName,
-    nationalId: b.nationalId,
-    phone: b.phone,
-    dateOfBirth: b.dateOfBirth,
-    gender: b.gender,
-    socialStatus: b.socialStatus,
-    familyMembersCount: b.familyMembersCount,
-    spouseName: b.spouseName,
-    spouseNationalId: b.spouseNationalId,
-    spouseDateOfBirth: b.spouseDateOfBirth,
-    spousePhone: b.spousePhone,
-    residencyStatus: b.residencyStatus,
-    originalArea: b.originalArea,
-    originalAddress: b.originalAddress,
-    currentNeighborhood: b.currentNeighborhood,
-    housingType: b.housingType,
-    propertyDamage: b.propertyDamage,
-    branchId: b.branchId,
-    branchName: branchMap.get(b.branchId) ?? null,
-    status: b.status,
-    assistanceCount: countMap.get(b.id) ?? 0,
-    lastAssistanceDate: lastAidMap.get(b.id) ?? null,
-    notes: b.notes,
-    createdAt: b.createdAt.toISOString(),
-  }));
+  const data = await enrichBeneficiaries(rows);
 
   res.json({ data, total, page: pageNum, limit: limitNum });
 });
@@ -256,6 +353,232 @@ router.post("/beneficiaries", async (req, res): Promise<void> => {
     .returning();
 
   res.status(201).json(await formatBeneficiary(beneficiary));
+});
+
+// Export filtered beneficiaries (full list, no pagination).
+// Registered before "/beneficiaries/:id" so "export" is not parsed as an id.
+router.get("/beneficiaries/export", requireAuth, async (req, res): Promise<void> => {
+  const parsed = ExportBeneficiariesQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const {
+    branchIds,
+    status,
+    socialStatus,
+    residencyStatus,
+    aidCondition,
+    lastAidBefore,
+    assistanceTypeMode,
+    assistanceTypeId,
+  } = parsed.data;
+  const user = (req as any).user;
+
+  const conditions: SQL[] = [];
+
+  // Branch scoping: branch managers are locked to their own branch regardless
+  // of any client-supplied branchIds. Admins may pass a CSV of branch IDs
+  // (empty/absent means all branches).
+  let branchFilterIds: number[] | null;
+  if (user.role === "branch_manager") {
+    branchFilterIds = user.branchId != null ? [user.branchId] : [];
+  } else if (branchIds != null && branchIds.trim() !== "") {
+    branchFilterIds = branchIds
+      .split(",")
+      .map((s) => parseInt(s.trim(), 10))
+      .filter((n) => Number.isInteger(n));
+  } else {
+    branchFilterIds = null;
+  }
+
+  if (branchFilterIds !== null) {
+    if (branchFilterIds.length === 0) {
+      res.json([]);
+      return;
+    }
+    conditions.push(inArray(beneficiariesTable.branchId, branchFilterIds));
+  }
+
+  if (status) conditions.push(eq(beneficiariesTable.status, status));
+  if (socialStatus) conditions.push(eq(beneficiariesTable.socialStatus, socialStatus));
+  if (residencyStatus) conditions.push(eq(beneficiariesTable.residencyStatus, residencyStatus));
+
+  // Correlated subquery over assistances for the current beneficiary row.
+  const correlated = (extra?: SQL) =>
+    db
+      .select({ x: sql`1` })
+      .from(assistancesTable)
+      .where(
+        extra
+          ? and(eq(assistancesTable.beneficiaryId, beneficiariesTable.id), extra)
+          : eq(assistancesTable.beneficiaryId, beneficiariesTable.id)
+      );
+
+  if (aidCondition === "never_received") {
+    conditions.push(notExists(correlated()));
+  } else if (aidCondition === "received") {
+    conditions.push(exists(correlated()));
+  } else if (aidCondition === "last_before") {
+    if (!lastAidBefore || !/^\d{4}-\d{2}-\d{2}$/.test(lastAidBefore)) {
+      res.status(400).json({ error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" });
+      return;
+    }
+    // Has at least one assistance, but none on/after the given date.
+    conditions.push(exists(correlated()));
+    conditions.push(notExists(correlated(gte(assistancesTable.date, lastAidBefore))));
+  }
+
+  if (assistanceTypeMode === "received_type" || assistanceTypeMode === "not_received_type") {
+    if (assistanceTypeId == null) {
+      res.status(400).json({ error: "يجب اختيار نوع المساعدة" });
+      return;
+    }
+    const typeCond = correlated(eq(assistancesTable.typeId, assistanceTypeId));
+    conditions.push(assistanceTypeMode === "received_type" ? exists(typeCond) : notExists(typeCond));
+  }
+
+  const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+  const rows = await db
+    .select()
+    .from(beneficiariesTable)
+    .where(whereClause)
+    .orderBy(desc(beneficiariesTable.createdAt));
+
+  const data = await enrichBeneficiaries(rows);
+  res.json(data);
+});
+
+// Bulk import beneficiaries from an uploaded file (parsed client-side to JSON).
+// Registered before "/beneficiaries/:id".
+router.post("/beneficiaries/import", requireAuth, async (req, res): Promise<void> => {
+  const parsed = ImportBeneficiariesBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const user = (req as any).user;
+  const { rows } = parsed.data;
+
+  if (rows.length === 0) {
+    res.status(400).json({ error: "لا توجد بيانات للاستيراد" });
+    return;
+  }
+  if (rows.length > MAX_IMPORT_ROWS) {
+    res.status(400).json({ error: `الحد الأقصى للاستيراد ${MAX_IMPORT_ROWS} صف في المرة الواحدة` });
+    return;
+  }
+
+  // Determine the target branch. Branch managers can never import into another
+  // branch — their client-supplied targetBranchId is ignored.
+  let targetBranchId: number;
+  if (user.role === "branch_manager") {
+    if (user.branchId == null) {
+      res.status(403).json({ error: "لا توجد شعبة مخصصة لحسابك" });
+      return;
+    }
+    targetBranchId = user.branchId;
+  } else {
+    if (parsed.data.targetBranchId == null) {
+      res.status(400).json({ error: "يجب اختيار الشعبة المستهدفة" });
+      return;
+    }
+    targetBranchId = parsed.data.targetBranchId;
+  }
+
+  const branchRows = await db
+    .select({ id: branchesTable.id })
+    .from(branchesTable)
+    .where(eq(branchesTable.id, targetBranchId))
+    .limit(1);
+  if (branchRows.length === 0) {
+    res.status(400).json({ error: "الشعبة المستهدفة غير موجودة" });
+    return;
+  }
+
+  type InsertValues = Omit<typeof beneficiariesTable.$inferInsert, "fileNumber">;
+  const errors: { row: number; nationalId: string | null; message: string }[] = [];
+  const candidates: { rowNum: number; nationalId: string; values: InsertValues }[] = [];
+  const seenInBatch = new Set<string>();
+  let created = 0;
+
+  rows.forEach((r, idx) => {
+    const rowNum = idx + 2; // +1 for 0-index, +1 for the header row in the sheet
+    const fullName = cleanStr(r.fullName);
+    const nationalId = cleanStr(r.nationalId);
+    const phone = cleanStr(r.phone);
+
+    if (!fullName || !nationalId || !phone) {
+      errors.push({ row: rowNum, nationalId, message: "الاسم ورقم الهوية ورقم الجوال حقول مطلوبة" });
+      return;
+    }
+    if (seenInBatch.has(nationalId)) {
+      errors.push({ row: rowNum, nationalId, message: "رقم الهوية مكرر داخل الملف" });
+      return;
+    }
+
+    const fieldError = validateImportRowFields(r);
+    if (fieldError) {
+      errors.push({ row: rowNum, nationalId, message: fieldError });
+      return;
+    }
+    seenInBatch.add(nationalId);
+
+    candidates.push({
+      rowNum,
+      nationalId,
+      values: {
+        fullName,
+        nationalId,
+        phone,
+        dateOfBirth: cleanStr(r.dateOfBirth),
+        gender: cleanStr(r.gender),
+        socialStatus: cleanStr(r.socialStatus),
+        familyMembersCount: r.familyMembersCount ?? null,
+        spouseName: cleanStr(r.spouseName),
+        spouseNationalId: cleanStr(r.spouseNationalId),
+        spouseDateOfBirth: cleanStr(r.spouseDateOfBirth),
+        spousePhone: cleanStr(r.spousePhone),
+        residencyStatus: cleanStr(r.residencyStatus),
+        originalArea: cleanStr(r.originalArea),
+        originalAddress: cleanStr(r.originalAddress),
+        currentNeighborhood: cleanStr(r.currentNeighborhood),
+        housingType: cleanStr(r.housingType),
+        propertyDamage: cleanStr(r.propertyDamage),
+        notes: cleanStr(r.notes),
+        branchId: targetBranchId,
+        status: "approved",
+      },
+    });
+  });
+
+  // Skip national IDs that already exist in the system.
+  const candidateIds = candidates.map((c) => c.nationalId);
+  const existingRows = candidateIds.length > 0
+    ? await db
+        .select({ nationalId: beneficiariesTable.nationalId })
+        .from(beneficiariesTable)
+        .where(inArray(beneficiariesTable.nationalId, candidateIds))
+    : [];
+  const existingSet = new Set(existingRows.map((e) => e.nationalId));
+
+  for (const c of candidates) {
+    if (existingSet.has(c.nationalId)) {
+      errors.push({ row: c.rowNum, nationalId: c.nationalId, message: "رقم الهوية مسجل مسبقاً في النظام" });
+      continue;
+    }
+    try {
+      await insertBeneficiaryWithFileNumber(c.values);
+      created++;
+    } catch {
+      // Likely a unique-violation race; report without leaking record details.
+      errors.push({ row: c.rowNum, nationalId: c.nationalId, message: "تعذر حفظ السجل" });
+    }
+  }
+
+  res.json({ created, skipped: errors.length, errors });
 });
 
 // Returns true when the user may act on a beneficiary in `branchId`.

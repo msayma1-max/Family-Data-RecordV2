@@ -27,6 +27,8 @@ import type {
   AssistanceTypeInput,
   AuthResponse,
   Beneficiary,
+  BeneficiaryImportInput,
+  BeneficiaryImportResult,
   BeneficiaryInput,
   BeneficiaryListResponse,
   BeneficiaryPublic,
@@ -41,6 +43,7 @@ import type {
   ComplaintInput,
   ComplaintUpdate,
   DashboardStats,
+  ExportBeneficiariesParams,
   HealthStatus,
   Injured,
   InjuredInput,
@@ -612,6 +615,161 @@ export function useLookupBeneficiary<TData = Awaited<ReturnType<typeof lookupBen
 
 
 
+
+export const getExportBeneficiariesUrl = (params?: ExportBeneficiariesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/beneficiaries/export?${stringifiedParams}` : `/api/beneficiaries/export`
+}
+
+/**
+ * @summary Export filtered beneficiaries (full list, no pagination)
+ */
+export const exportBeneficiaries = async (params?: ExportBeneficiariesParams, options?: RequestInit): Promise<Beneficiary[]> => {
+
+  return customFetch<Beneficiary[]>(getExportBeneficiariesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportBeneficiariesQueryKey = (params?: ExportBeneficiariesParams,) => {
+    return [
+    `/api/beneficiaries/export`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getExportBeneficiariesQueryOptions = <TData = Awaited<ReturnType<typeof exportBeneficiaries>>, TError = ErrorType<unknown>>(params?: ExportBeneficiariesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportBeneficiaries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportBeneficiariesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportBeneficiaries>>> = ({ signal }) => exportBeneficiaries(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportBeneficiaries>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExportBeneficiariesQueryResult = NonNullable<Awaited<ReturnType<typeof exportBeneficiaries>>>
+export type ExportBeneficiariesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Export filtered beneficiaries (full list, no pagination)
+ */
+
+export function useExportBeneficiaries<TData = Awaited<ReturnType<typeof exportBeneficiaries>>, TError = ErrorType<unknown>>(
+ params?: ExportBeneficiariesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportBeneficiaries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExportBeneficiariesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getImportBeneficiariesUrl = () => {
+
+
+
+
+  return `/api/beneficiaries/import`
+}
+
+/**
+ * @summary Bulk import beneficiaries from an uploaded file
+ */
+export const importBeneficiaries = async (beneficiaryImportInput: BeneficiaryImportInput, options?: RequestInit): Promise<BeneficiaryImportResult> => {
+
+  return customFetch<BeneficiaryImportResult>(getImportBeneficiariesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      beneficiaryImportInput,)
+  }
+);}
+
+
+
+
+export const getImportBeneficiariesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importBeneficiaries>>, TError,{data: BodyType<BeneficiaryImportInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importBeneficiaries>>, TError,{data: BodyType<BeneficiaryImportInput>}, TContext> => {
+
+const mutationKey = ['importBeneficiaries'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importBeneficiaries>>, {data: BodyType<BeneficiaryImportInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  importBeneficiaries(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportBeneficiariesMutationResult = NonNullable<Awaited<ReturnType<typeof importBeneficiaries>>>
+    export type ImportBeneficiariesMutationBody = BodyType<BeneficiaryImportInput>
+    export type ImportBeneficiariesMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Bulk import beneficiaries from an uploaded file
+ */
+export const useImportBeneficiaries = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importBeneficiaries>>, TError,{data: BodyType<BeneficiaryImportInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof importBeneficiaries>>,
+        TError,
+        {data: BodyType<BeneficiaryImportInput>},
+        TContext
+      > => {
+      return useMutation(getImportBeneficiariesMutationOptions(options));
+    }
 
 export const getGetBeneficiaryUrl = (id: number,) => {
 

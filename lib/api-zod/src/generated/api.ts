@@ -144,6 +144,89 @@ export const LookupBeneficiaryResponse = zod.object({
 
 
 /**
+ * @summary Export filtered beneficiaries (full list, no pagination)
+ */
+export const ExportBeneficiariesQueryParams = zod.object({
+  "branchIds": zod.coerce.string().nullish().describe('Comma-separated branch IDs (admin only; ignored for branch managers)'),
+  "status": zod.coerce.string().nullish(),
+  "socialStatus": zod.coerce.string().nullish(),
+  "residencyStatus": zod.coerce.string().nullish(),
+  "aidCondition": zod.coerce.string().nullish().describe('all | never_received | received | last_before'),
+  "lastAidBefore": zod.coerce.string().nullish().describe('YYYY-MM-DD (required when aidCondition=last_before)'),
+  "assistanceTypeMode": zod.coerce.string().nullish().describe('all | received_type | not_received_type'),
+  "assistanceTypeId": zod.coerce.number().nullish()
+})
+
+export const ExportBeneficiariesResponseItem = zod.object({
+  "id": zod.number(),
+  "fileNumber": zod.string(),
+  "fullName": zod.string(),
+  "nationalId": zod.string(),
+  "phone": zod.string(),
+  "dateOfBirth": zod.string().nullish(),
+  "gender": zod.string().nullish(),
+  "socialStatus": zod.string().nullish(),
+  "familyMembersCount": zod.number().nullish(),
+  "spouseName": zod.string().nullish(),
+  "spouseNationalId": zod.string().nullish(),
+  "spouseDateOfBirth": zod.string().nullish(),
+  "spousePhone": zod.string().nullish(),
+  "residencyStatus": zod.string().nullish(),
+  "originalArea": zod.string().nullish(),
+  "originalAddress": zod.string().nullish(),
+  "currentNeighborhood": zod.string().nullish(),
+  "housingType": zod.string().nullish(),
+  "propertyDamage": zod.string().nullish(),
+  "branchId": zod.number(),
+  "branchName": zod.string().nullish(),
+  "status": zod.enum(['pending', 'approved', 'rejected', 'active']),
+  "assistanceCount": zod.number().optional(),
+  "lastAssistanceDate": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ExportBeneficiariesResponse = zod.array(ExportBeneficiariesResponseItem)
+
+
+/**
+ * @summary Bulk import beneficiaries from an uploaded file
+ */
+export const ImportBeneficiariesBody = zod.object({
+  "targetBranchId": zod.number().nullish(),
+  "rows": zod.array(zod.object({
+  "fullName": zod.string(),
+  "nationalId": zod.string(),
+  "phone": zod.string(),
+  "dateOfBirth": zod.string().nullish(),
+  "gender": zod.string().nullish(),
+  "socialStatus": zod.string().nullish(),
+  "familyMembersCount": zod.number().nullish(),
+  "spouseName": zod.string().nullish(),
+  "spouseNationalId": zod.string().nullish(),
+  "spouseDateOfBirth": zod.string().nullish(),
+  "spousePhone": zod.string().nullish(),
+  "residencyStatus": zod.string().nullish(),
+  "originalArea": zod.string().nullish(),
+  "originalAddress": zod.string().nullish(),
+  "currentNeighborhood": zod.string().nullish(),
+  "housingType": zod.string().nullish(),
+  "propertyDamage": zod.string().nullish(),
+  "notes": zod.string().nullish()
+}))
+})
+
+export const ImportBeneficiariesResponse = zod.object({
+  "created": zod.number(),
+  "skipped": zod.number(),
+  "errors": zod.array(zod.object({
+  "row": zod.number(),
+  "nationalId": zod.string().nullish(),
+  "message": zod.string()
+}))
+})
+
+
+/**
  * @summary Get beneficiary by ID
  */
 export const GetBeneficiaryParams = zod.object({

@@ -163,6 +163,77 @@ paths:
         "404":
           description: Not found
 
+  /beneficiaries/export:
+    get:
+      operationId: exportBeneficiaries
+      tags: [beneficiaries]
+      summary: Export filtered beneficiaries (full list, no pagination)
+      parameters:
+        - name: branchIds
+          in: query
+          description: Comma-separated branch IDs (admin only; ignored for branch managers)
+          schema:
+            type: ["string", "null"]
+        - name: status
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: socialStatus
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: residencyStatus
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: aidCondition
+          in: query
+          description: all | never_received | received | last_before
+          schema:
+            type: ["string", "null"]
+        - name: lastAidBefore
+          in: query
+          description: YYYY-MM-DD (required when aidCondition=last_before)
+          schema:
+            type: ["string", "null"]
+        - name: assistanceTypeMode
+          in: query
+          description: all | received_type | not_received_type
+          schema:
+            type: ["string", "null"]
+        - name: assistanceTypeId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Filtered beneficiaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Beneficiary"
+
+  /beneficiaries/import:
+    post:
+      operationId: importBeneficiaries
+      tags: [beneficiaries]
+      summary: Bulk import beneficiaries from an uploaded file
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeneficiaryImportInput"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeneficiaryImportResult"
+
   /beneficiaries/{id}:
     get:
       operationId: getBeneficiary
@@ -1153,6 +1224,82 @@ components:
           type: integer
         limit:
           type: integer
+
+    BeneficiaryImportRow:
+      type: object
+      required: [fullName, nationalId, phone]
+      properties:
+        fullName:
+          type: string
+        nationalId:
+          type: string
+        phone:
+          type: string
+        dateOfBirth:
+          type: ["string", "null"]
+        gender:
+          type: ["string", "null"]
+        socialStatus:
+          type: ["string", "null"]
+        familyMembersCount:
+          type: ["integer", "null"]
+        spouseName:
+          type: ["string", "null"]
+        spouseNationalId:
+          type: ["string", "null"]
+        spouseDateOfBirth:
+          type: ["string", "null"]
+        spousePhone:
+          type: ["string", "null"]
+        residencyStatus:
+          type: ["string", "null"]
+        originalArea:
+          type: ["string", "null"]
+        originalAddress:
+          type: ["string", "null"]
+        currentNeighborhood:
+          type: ["string", "null"]
+        housingType:
+          type: ["string", "null"]
+        propertyDamage:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    BeneficiaryImportInput:
+      type: object
+      required: [rows]
+      properties:
+        targetBranchId:
+          type: ["integer", "null"]
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/BeneficiaryImportRow"
+
+    BeneficiaryImportError:
+      type: object
+      required: [row, message]
+      properties:
+        row:
+          type: integer
+        nationalId:
+          type: ["string", "null"]
+        message:
+          type: string
+
+    BeneficiaryImportResult:
+      type: object
+      required: [created, skipped, errors]
+      properties:
+        created:
+          type: integer
+        skipped:
+          type: integer
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/BeneficiaryImportError"
 
     TransferInput:
       type: object

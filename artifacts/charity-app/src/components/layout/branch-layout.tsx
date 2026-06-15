@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
-import { LogOut, Users, Home } from "lucide-react";
+import { LogOut, Home, Download, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface BranchLayoutProps {
@@ -14,6 +14,11 @@ export function BranchLayout({ children }: BranchLayoutProps) {
 
   const navigation = [
     { name: "الرئيسية", href: "/branch/dashboard", icon: Home },
+  ];
+
+  const dataNavigation = [
+    { name: "تصدير البيانات", href: "/branch/export", icon: Download },
+    { name: "تغذية البيانات", href: "/branch/import", icon: Upload },
   ];
 
   return (
@@ -41,6 +46,27 @@ export function BranchLayout({ children }: BranchLayoutProps) {
               </Link>
             );
           })}
+
+          <div className="pt-3 mt-3 border-t border-gray-200 space-y-1">
+            <p className="px-3 pb-1 text-xs font-medium text-gray-400">إدارة البيانات</p>
+            {dataNavigation.map((item) => {
+              const isActive = location === item.href || location.startsWith(item.href + "/");
+              return (
+                <Link key={item.name} href={item.href}>
+                  <div
+                    className={`flex items-center gap-3 px-3 py-2 rounded-md transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-primary/10 text-primary font-medium"
+                        : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                    }`}
+                  >
+                    <item.icon className="h-5 w-5" />
+                    {item.name}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
         </nav>
         <div className="p-4 border-t border-gray-200 mt-auto md:absolute md:bottom-0 md:w-64">
           <Button variant="ghost" className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10" onClick={logout}>

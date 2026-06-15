@@ -24,6 +24,8 @@ import AdminReports from "@/pages/admin/reports";
 
 import BranchDashboard from "@/pages/branch/dashboard";
 import BeneficiaryProfile from "@/pages/shared/beneficiary-profile";
+import ExportBeneficiariesPage from "@/pages/shared/export-beneficiaries";
+import ImportBeneficiariesPage from "@/pages/shared/import-beneficiaries";
 
 const queryClient = new QueryClient();
 
@@ -86,6 +88,20 @@ function Router() {
           </AdminLayout>
         </ProtectedRoute>
       </Route>
+      <Route path="/admin/export">
+        <ProtectedRoute allowedRoles={["admin"]}>
+          <AdminLayout>
+            <ExportBeneficiariesPage isAdmin />
+          </AdminLayout>
+        </ProtectedRoute>
+      </Route>
+      <Route path="/admin/import">
+        <ProtectedRoute allowedRoles={["admin"]}>
+          <AdminLayout>
+            <ImportBeneficiariesPage isAdmin />
+          </AdminLayout>
+        </ProtectedRoute>
+      </Route>
       <Route path="/admin/beneficiary/:id">
         <ProtectedRoute allowedRoles={["admin"]}>
           <AdminLayout>
@@ -99,6 +115,20 @@ function Router() {
         <ProtectedRoute allowedRoles={["branch_manager"]}>
           <BranchLayout>
             <BranchDashboard />
+          </BranchLayout>
+        </ProtectedRoute>
+      </Route>
+      <Route path="/branch/export">
+        <ProtectedRoute allowedRoles={["branch_manager"]}>
+          <BranchLayout>
+            <ExportBeneficiariesPage />
+          </BranchLayout>
+        </ProtectedRoute>
+      </Route>
+      <Route path="/branch/import">
+        <ProtectedRoute allowedRoles={["branch_manager"]}>
+          <BranchLayout>
+            <ImportBeneficiariesPage />
           </BranchLayout>
         </ProtectedRoute>
       </Route>
