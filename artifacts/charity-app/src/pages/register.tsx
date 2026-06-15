@@ -37,7 +37,7 @@ const accountValueLabel = (acct: PaymentAcct): string => {
   if (acct.accountType === "bank") {
     return acct.bankIdentifierType === "mobile" ? "رقم الجوال" : "رقم الآيبان (IBAN)";
   }
-  if (acct.accountType === "paypal") return "البريد الإلكتروني أو رقم الجوال لحساب باي بال";
+  if (acct.accountType === "paypal") return "رقم الجوال لحساب باي بال";
   return "رقم الجوال لمحفظة جوال بي";
 };
 
@@ -45,7 +45,7 @@ const accountValuePlaceholder = (acct: PaymentAcct): string => {
   if (acct.accountType === "bank") {
     return acct.bankIdentifierType === "mobile" ? "أدخل رقم الجوال" : "PS00 0000 0000 0000 0000 0000 00";
   }
-  if (acct.accountType === "paypal") return "أدخل البريد الإلكتروني أو رقم الجوال";
+  if (acct.accountType === "paypal") return "أدخل رقم الجوال";
   return "أدخل رقم الجوال";
 };
 
@@ -468,7 +468,7 @@ export default function Register() {
               {/* القسم السابع: حسابات استلام المساعدات */}
               <section className="space-y-4">
                 <div className="flex items-center justify-between border-b pb-2">
-                  <h3 className="text-lg font-semibold">حسابات استلام المساعدات</h3>
+                  <h3 className="text-lg font-semibold">اضافة حساب مالي</h3>
                   <Button type="button" variant="outline" size="sm" onClick={() => setPaymentAccounts(prev => [...prev, emptyPaymentAccount()])}>
                     <Plus className="h-4 w-4 ml-1" />
                     إضافة حساب
