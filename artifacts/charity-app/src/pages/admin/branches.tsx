@@ -69,25 +69,23 @@ export default function AdminBranches() {
             <TableRow>
               <TableHead>الرقم</TableHead>
               <TableHead>اسم الحي</TableHead>
-              <TableHead>الوصف</TableHead>
               <TableHead>تاريخ الإنشاء</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={4} className="text-center py-8">جاري التحميل...</TableCell>
+                <TableCell colSpan={3} className="text-center py-8">جاري التحميل...</TableCell>
               </TableRow>
             ) : (branches || []).length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className="text-center py-8">لا يوجد بيانات لعرضها</TableCell>
+                <TableCell colSpan={3} className="text-center py-8">لا يوجد بيانات لعرضها</TableCell>
               </TableRow>
             ) : (
               (branches || []).map((branch) => (
                 <TableRow key={branch.id}>
                   <TableCell className="font-medium">{branch.id}</TableCell>
                   <TableCell>{branch.name}</TableCell>
-                  <TableCell>{branch.description || "-"}</TableCell>
                   <TableCell>{new Date(branch.createdAt).toLocaleDateString('ar-EG')}</TableCell>
                 </TableRow>
               ))
