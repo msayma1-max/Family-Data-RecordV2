@@ -21,6 +21,7 @@ export const beneficiariesTable = pgTable("beneficiaries", {
   originalArea: text("original_area"), // غرب غزة | شمال غزة | شرق غزة | جنوب غزة | جنوب القطاع
   originalAddress: text("original_address"),
   currentNeighborhood: text("current_neighborhood"), // حي الزهور | ...
+  shelterName: text("shelter_name"), // اسم مركز الإيواء/المخيم (لمسجلي بوابة مراكز الإيواء)
   housingType: text("housing_type"), // ملك | إيجار
   propertyDamage: text("property_damage"), // ضرر كلي | ضرر جزئي | لا يوجد
   branchId: integer("branch_id").notNull().references(() => branchesTable.id),

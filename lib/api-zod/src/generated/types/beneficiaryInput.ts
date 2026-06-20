@@ -35,6 +35,8 @@ export interface BeneficiaryInput {
   /** @nullable */
   currentNeighborhood?: string | null;
   /** @nullable */
+  shelterName?: string | null;
+  /** @nullable */
   housingType?: string | null;
   /** @nullable */
   propertyDamage?: string | null;

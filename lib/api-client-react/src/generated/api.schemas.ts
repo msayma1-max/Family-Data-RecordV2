@@ -132,6 +132,8 @@ export interface Beneficiary {
   /** @nullable */
   currentNeighborhood?: string | null;
   /** @nullable */
+  shelterName?: string | null;
+  /** @nullable */
   housingType?: string | null;
   /** @nullable */
   propertyDamage?: string | null;
@@ -176,6 +178,8 @@ export interface BeneficiaryInput {
   /** @nullable */
   currentNeighborhood?: string | null;
   /** @nullable */
+  shelterName?: string | null;
+  /** @nullable */
   housingType?: string | null;
   /** @nullable */
   propertyDamage?: string | null;
@@ -213,6 +217,8 @@ export interface BeneficiaryUpdate {
   originalAddress?: string | null;
   /** @nullable */
   currentNeighborhood?: string | null;
+  /** @nullable */
+  shelterName?: string | null;
   /** @nullable */
   housingType?: string | null;
   /** @nullable */
@@ -525,6 +531,10 @@ export interface Injured {
   injuryDate?: string | null;
   /** @nullable */
   injuryType?: string | null;
+  /** @nullable */
+  injuryDetail?: string | null;
+  /** @nullable */
+  injuryDetailOther?: string | null;
   createdAt: string;
 }
 
@@ -539,6 +549,10 @@ export interface InjuredInput {
   injuryDate?: string | null;
   /** @nullable */
   injuryType?: string | null;
+  /** @nullable */
+  injuryDetail?: string | null;
+  /** @nullable */
+  injuryDetailOther?: string | null;
 }
 
 export interface DashboardStats {

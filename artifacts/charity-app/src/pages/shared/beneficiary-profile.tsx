@@ -94,6 +94,7 @@ export default function BeneficiaryProfile() {
   const [isInjuredOpen, setIsInjuredOpen] = useState(false);
   const [isComplaintOpen, setIsComplaintOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [injForm, setInjForm] = useState({ injuryType: "", injuryDetail: "", injuryDetailOther: "" });
 
   if (isLoading || !beneficiary) {
     return <div className="text-center py-10">جاري التحميل...</div>;
@@ -161,12 +162,15 @@ export default function BeneficiaryProfile() {
       data: { 
         beneficiaryId: id, 
         name: formData.get("name") as string,
-        injuryType: formData.get("injuryType") as string,
+        injuryType: injForm.injuryType,
+        injuryDetail: injForm.injuryDetail,
+        injuryDetailOther: injForm.injuryDetail === "أخرى" ? injForm.injuryDetailOther : "",
         injuryDate: formData.get("injuryDate") as string
       } 
     });
     queryClient.invalidateQueries({ queryKey: getListInjuredQueryKey({ beneficiaryId: id }) });
     setIsInjuredOpen(false);
+    setInjForm({ injuryType: "", injuryDetail: "", injuryDetailOther: "" });
     (e.target as HTMLFormElement).reset();
   };
 
@@ -454,6 +458,12 @@ export default function BeneficiaryProfile() {
                   <p className="text-sm text-gray-500">الحي الحالي</p>
                   <p className="font-medium">{beneficiary.currentNeighborhood || '-'}</p>
                 </div>
+                {beneficiary.shelterName && (
+                  <div>
+                    <p className="text-sm text-gray-500">مركز الإيواء / المخيم</p>
+                    <p className="font-medium">{beneficiary.shelterName}</p>
+                  </div>
+                )}
                 <div>
                   <p className="text-sm text-gray-500">نوع السكن</p>
                   <p className="font-medium">{beneficiary.housingType || '-'}</p>
@@ -612,7 +622,34 @@ export default function BeneficiaryProfile() {
                   <DialogHeader><DialogTitle>إضافة جريح جديد</DialogTitle></DialogHeader>
                   <form onSubmit={handleAddInjured} className="space-y-4 pt-4">
                     <div className="space-y-2"><Label>الاسم</Label><Input name="name" required /></div>
-                    <div className="space-y-2"><Label>نوع الإصابة</Label><Input name="injuryType" /></div>
+                    <div className="space-y-2">
+                      <Label>نوع الإصابة</Label>
+                      <Select value={injForm.injuryType} onValueChange={v => setInjForm(f => ({ ...f, injuryType: v }))}>
+                        <SelectTrigger><SelectValue placeholder="اختر نوع الإصابة" /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="طفيفة">طفيفة</SelectItem>
+                          <SelectItem value="متوسطة">متوسطة</SelectItem>
+                          <SelectItem value="خطيرة">خطيرة</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>تفصيل الإصابة</Label>
+                      <Select value={injForm.injuryDetail} onValueChange={v => setInjForm(f => ({ ...f, injuryDetail: v }))}>
+                        <SelectTrigger><SelectValue placeholder="اختر تفصيل الإصابة" /></SelectTrigger>
+                        <SelectContent>
+                          {["بتر", "شلل", "فقد أطراف", "فقد العين", "كلاهما", "أخرى"].map(d => (
+                            <SelectItem key={d} value={d}>{d}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {injForm.injuryDetail === "أخرى" && (
+                      <div className="space-y-2">
+                        <Label>تفصيل الإصابة (أخرى)</Label>
+                        <Input value={injForm.injuryDetailOther} onChange={e => setInjForm(f => ({ ...f, injuryDetailOther: e.target.value }))} placeholder="يرجى كتابة تفصيل الإصابة" />
+                      </div>
+                    )}
                     <div className="space-y-2"><Label>تاريخ الإصابة</Label><Input name="injuryDate" type="date" /></div>
                     <Button type="submit" disabled={createInjured.isPending}>حفظ</Button>
                   </form>
@@ -622,18 +659,19 @@ export default function BeneficiaryProfile() {
             <CardContent>
               <Table>
                 <TableHeader>
-                  <TableRow><TableHead>الاسم</TableHead><TableHead>نوع الإصابة</TableHead><TableHead>تاريخ الإصابة</TableHead></TableRow>
+                  <TableRow><TableHead>الاسم</TableHead><TableHead>نوع الإصابة</TableHead><TableHead>تفصيل الإصابة</TableHead><TableHead>تاريخ الإصابة</TableHead></TableRow>
                 </TableHeader>
                 <TableBody>
                   {(injuredData || []).map(inj => (
                     <TableRow key={inj.id}>
                       <TableCell>{inj.name}</TableCell>
                       <TableCell>{inj.injuryType || '-'}</TableCell>
+                      <TableCell>{inj.injuryDetail === "أخرى" ? (inj.injuryDetailOther || "أخرى") : (inj.injuryDetail || '-')}</TableCell>
                       <TableCell>{inj.injuryDate || '-'}</TableCell>
                     </TableRow>
                   ))}
                   {(!injuredData || injuredData.length === 0) && (
-                    <TableRow><TableCell colSpan={3} className="text-center py-4">لا يوجد جرحى مسجلين</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={4} className="text-center py-4">لا يوجد جرحى مسجلين</TableCell></TableRow>
                   )}
                 </TableBody>
               </Table>

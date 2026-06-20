@@ -1088,6 +1088,8 @@ components:
           type: ["string", "null"]
         currentNeighborhood:
           type: ["string", "null"]
+        shelterName:
+          type: ["string", "null"]
         housingType:
           type: ["string", "null"]
         propertyDamage:
@@ -1142,6 +1144,8 @@ components:
           type: ["string", "null"]
         currentNeighborhood:
           type: ["string", "null"]
+        shelterName:
+          type: ["string", "null"]
         housingType:
           type: ["string", "null"]
         propertyDamage:
@@ -1181,6 +1185,8 @@ components:
         originalAddress:
           type: ["string", "null"]
         currentNeighborhood:
+          type: ["string", "null"]
+        shelterName:
           type: ["string", "null"]
         housingType:
           type: ["string", "null"]
@@ -1565,6 +1571,10 @@ components:
           type: ["string", "null"]
         injuryType:
           type: ["string", "null"]
+        injuryDetail:
+          type: ["string", "null"]
+        injuryDetailOther:
+          type: ["string", "null"]
         createdAt:
           type: string
 
@@ -1583,6 +1593,10 @@ components:
         injuryDate:
           type: ["string", "null"]
         injuryType:
+          type: ["string", "null"]
+        injuryDetail:
+          type: ["string", "null"]
+        injuryDetailOther:
           type: ["string", "null"]
 
     DashboardStats:

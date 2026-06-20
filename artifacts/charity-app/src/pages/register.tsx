@@ -9,20 +9,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { ArrowRight, CheckCircle2, Plus, Trash2 } from "lucide-react";
+import { NEIGHBORHOODS, SHELTERS_BY_NEIGHBORHOOD } from "@/lib/locations";
 
-const NEIGHBORHOODS: { id: number; name: string }[] = [
-  { id: 1, name: "حي الزهور" },
-  { id: 2, name: "حي النصر والفاروق" },
-  { id: 3, name: "حي النور والإيمان" },
-  { id: 4, name: "حي أبو بكر" },
-  { id: 5, name: "حي شهداء الشاطئ" },
-  { id: 6, name: "حي أحمد ياسين" },
-  { id: 7, name: "حي الساحل" },
-];
+const INJURY_SEVERITIES = ["طفيفة", "متوسطة", "خطيرة"];
+const INJURY_DETAILS = ["بتر", "شلل", "فقد أطراف", "فقد العين", "كلاهما", "أخرى"];
 
 type Child = { name: string; nationalId: string; dateOfBirth: string; guardianName: string; guardianNationalId: string; guardianPhone: string };
 type Patient = { name: string; nationalId: string; phone: string; condition: string; needs: string };
-type Injured = { name: string; nationalId: string; phone: string; injuryDate: string; injuryType: string };
+type Injured = { name: string; nationalId: string; phone: string; injuryDate: string; injuryType: string; injuryDetail: string; injuryDetailOther: string };
 type AccountType = "bank" | "paypal" | "jawwal_pay";
 type BankIdentifier = "mobile" | "iban";
 type PaymentAcct = { accountType: AccountType; bankIdentifierType: BankIdentifier; accountValue: string };
@@ -49,7 +43,7 @@ const accountValuePlaceholder = (acct: PaymentAcct): string => {
   return "أدخل رقم الجوال";
 };
 
-export default function Register() {
+export default function Register({ mode = "neighborhood" }: { mode?: "neighborhood" | "shelter" }) {
   const { toast } = useToast();
   const createBeneficiary = useCreateBeneficiary();
   const createChild = useCreateChild();
@@ -59,6 +53,9 @@ export default function Register() {
 
   const [successFileNumber, setSuccessFileNumber] = useState<string | null>(null);
   const [selectedBranchId, setSelectedBranchId] = useState<string>("");
+  const [selectedShelter, setSelectedShelter] = useState<string>("");
+  const isShelter = mode === "shelter";
+  const shelterOptions = selectedBranchId ? (SHELTERS_BY_NEIGHBORHOOD[Number(selectedBranchId)] || []) : [];
 
   const [children, setChildren] = useState<Child[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
@@ -67,7 +64,7 @@ export default function Register() {
 
   const emptyChild = (): Child => ({ name: "", nationalId: "", dateOfBirth: "", guardianName: "", guardianNationalId: "", guardianPhone: "" });
   const emptyPatient = (): Patient => ({ name: "", nationalId: "", phone: "", condition: "", needs: "" });
-  const emptyInjured = (): Injured => ({ name: "", nationalId: "", phone: "", injuryDate: "", injuryType: "" });
+  const emptyInjured = (): Injured => ({ name: "", nationalId: "", phone: "", injuryDate: "", injuryType: "", injuryDetail: "", injuryDetailOther: "" });
   const emptyPaymentAccount = (): PaymentAcct => ({ accountType: "bank", bankIdentifierType: "mobile", accountValue: "" });
 
   const updateChild = (i: number, field: keyof Child, value: string) =>
@@ -89,9 +86,15 @@ export default function Register() {
       return;
     }
 
+    if (isShelter && !selectedShelter) {
+      toast({ title: "خطأ", description: "يرجى اختيار مركز الإيواء أو المخيم", variant: "destructive" });
+      return;
+    }
+
     const selectedBranch = NEIGHBORHOODS.find(b => b.id.toString() === selectedBranchId);
     data.branchId = Number(selectedBranchId);
     data.currentNeighborhood = selectedBranch?.name ?? "";
+    data.shelterName = isShelter ? selectedShelter : null;
     if (data.familyMembersCount) data.familyMembersCount = Number(data.familyMembersCount);
     else data.familyMembersCount = 1;
 
@@ -109,7 +112,11 @@ export default function Register() {
 
       const injuredPromises = injured
         .filter(inj => inj.name.trim())
-        .map(inj => createInjured.mutateAsync({ data: { beneficiaryId, ...inj } }));
+        .map(inj => createInjured.mutateAsync({ data: {
+          beneficiaryId,
+          ...inj,
+          injuryDetailOther: inj.injuryDetail === "أخرى" ? inj.injuryDetailOther : "",
+        } }));
 
       const paymentAccountPromises = paymentAccounts
         .filter(a => a.accountValue.trim())
@@ -151,8 +158,7 @@ export default function Register() {
               {successFileNumber}
             </div>
             <div className="pt-4 flex gap-4 justify-center">
-              <Link href="/"><Button variant="outline">العودة للرئيسية</Button></Link>
-              <Link href="/inquiry"><Button>الاستعلام عن الملف</Button></Link>
+              <Link href="/"><Button>العودة للرئيسية</Button></Link>
             </div>
           </CardContent>
         </Card>
@@ -172,7 +178,7 @@ export default function Register() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">تسجيل مستفيد جديد</CardTitle>
+            <CardTitle className="text-2xl">{isShelter ? "تسجيل مستفيد - مراكز الإيواء والمخيمات" : "تسجيل مستفيد - الأحياء"}</CardTitle>
             <CardDescription>يرجى تعبئة كافة البيانات بدقة لضمان معالجة طلبك بشكل أسرع</CardDescription>
           </CardHeader>
           <CardContent>
@@ -243,7 +249,7 @@ export default function Register() {
                   </div>
                   <div className="space-y-2">
                     <Label>الحي الحالي <span className="text-red-500">*</span></Label>
-                    <Select value={selectedBranchId} onValueChange={setSelectedBranchId} required>
+                    <Select value={selectedBranchId} onValueChange={(v) => { setSelectedBranchId(v); setSelectedShelter(""); }} required>
                       <SelectTrigger><SelectValue placeholder="اختر الحي" /></SelectTrigger>
                       <SelectContent>
                         {NEIGHBORHOODS.map(n => (
@@ -252,6 +258,19 @@ export default function Register() {
                       </SelectContent>
                     </Select>
                   </div>
+                  {isShelter && (
+                    <div className="space-y-2">
+                      <Label>مركز الإيواء / المخيم <span className="text-red-500">*</span></Label>
+                      <Select value={selectedShelter} onValueChange={setSelectedShelter} disabled={!selectedBranchId} required>
+                        <SelectTrigger><SelectValue placeholder={selectedBranchId ? "اختر المركز أو المخيم" : "اختر الحي أولاً"} /></SelectTrigger>
+                        <SelectContent>
+                          {shelterOptions.map(s => (
+                            <SelectItem key={s} value={s}>{s}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                   <div className="space-y-2">
                     <Label htmlFor="originalArea">المنطقة الأصلية</Label>
                     <Select name="originalArea">
@@ -456,10 +475,34 @@ export default function Register() {
                         <Label>تاريخ الإصابة</Label>
                         <Input type="date" value={inj.injuryDate} onChange={e => updateInjured(i, "injuryDate", e.target.value)} />
                       </div>
-                      <div className="space-y-1 md:col-span-2">
+                      <div className="space-y-1">
                         <Label>نوع الإصابة</Label>
-                        <Input value={inj.injuryType} onChange={e => updateInjured(i, "injuryType", e.target.value)} placeholder="مثال: شظايا، كسر، حرق..." />
+                        <Select value={inj.injuryType} onValueChange={v => updateInjured(i, "injuryType", v)}>
+                          <SelectTrigger><SelectValue placeholder="اختر نوع الإصابة" /></SelectTrigger>
+                          <SelectContent>
+                            {INJURY_SEVERITIES.map(s => (
+                              <SelectItem key={s} value={s}>{s}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
+                      <div className="space-y-1">
+                        <Label>تفصيل الإصابة</Label>
+                        <Select value={inj.injuryDetail} onValueChange={v => updateInjured(i, "injuryDetail", v)}>
+                          <SelectTrigger><SelectValue placeholder="اختر تفصيل الإصابة" /></SelectTrigger>
+                          <SelectContent>
+                            {INJURY_DETAILS.map(d => (
+                              <SelectItem key={d} value={d}>{d}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      {inj.injuryDetail === "أخرى" && (
+                        <div className="space-y-1 md:col-span-2">
+                          <Label>تفصيل الإصابة (أخرى)</Label>
+                          <Input value={inj.injuryDetailOther} onChange={e => updateInjured(i, "injuryDetailOther", e.target.value)} placeholder="يرجى كتابة تفصيل الإصابة" />
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}

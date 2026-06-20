@@ -10,7 +10,6 @@ import { BranchLayout } from "@/components/layout/branch-layout";
 import LandingPage from "@/pages/landing";
 import AdminLogin from "@/pages/admin-login";
 import BranchLogin from "@/pages/branch-login";
-import Inquiry from "@/pages/inquiry";
 import Register from "@/pages/register";
 import NotFound from "@/pages/not-found";
 
@@ -35,8 +34,8 @@ function Router() {
       <Route path="/" component={LandingPage} />
       <Route path="/admin-login" component={AdminLogin} />
       <Route path="/branch-login" component={BranchLogin} />
-      <Route path="/inquiry" component={Inquiry} />
-      <Route path="/register" component={Register} />
+      <Route path="/register"><Register mode="neighborhood" /></Route>
+      <Route path="/register-shelter"><Register mode="shelter" /></Route>
       
       {/* Admin Routes */}
       <Route path="/admin/dashboard">

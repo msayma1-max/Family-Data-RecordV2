@@ -154,6 +154,8 @@ router.get("/injured", requireAuth, async (req, res): Promise<void> => {
       phone: r.phone,
       injuryDate: r.injuryDate,
       injuryType: r.injuryType,
+      injuryDetail: r.injuryDetail,
+      injuryDetailOther: r.injuryDetailOther,
       createdAt: r.createdAt.toISOString(),
     }))
   );
@@ -175,6 +177,8 @@ router.post("/injured", requireAuth, async (req, res): Promise<void> => {
     phone: injured.phone,
     injuryDate: injured.injuryDate,
     injuryType: injured.injuryType,
+    injuryDetail: injured.injuryDetail,
+    injuryDetailOther: injured.injuryDetailOther,
     createdAt: injured.createdAt.toISOString(),
   });
 });

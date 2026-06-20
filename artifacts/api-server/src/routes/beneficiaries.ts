@@ -148,6 +148,7 @@ async function formatBeneficiary(b: typeof beneficiariesTable.$inferSelect) {
     originalArea: b.originalArea,
     originalAddress: b.originalAddress,
     currentNeighborhood: b.currentNeighborhood,
+    shelterName: b.shelterName,
     housingType: b.housingType,
     propertyDamage: b.propertyDamage,
     branchId: b.branchId,
@@ -208,6 +209,7 @@ async function enrichBeneficiaries(rows: (typeof beneficiariesTable.$inferSelect
     originalArea: b.originalArea,
     originalAddress: b.originalAddress,
     currentNeighborhood: b.currentNeighborhood,
+    shelterName: b.shelterName,
     housingType: b.housingType,
     propertyDamage: b.propertyDamage,
     branchId: b.branchId,
@@ -651,7 +653,7 @@ router.patch("/beneficiaries/:id", requireAuth, async (req, res): Promise<void> 
     "fullName", "phone", "dateOfBirth", "gender", "socialStatus",
     "familyMembersCount", "spouseName", "spouseNationalId", "spouseDateOfBirth", "spousePhone",
     "residencyStatus", "originalArea", "originalAddress", "currentNeighborhood",
-    "housingType", "propertyDamage", "status", "notes"
+    "shelterName", "housingType", "propertyDamage", "status", "notes"
   ] as const;
 
   for (const field of fields) {

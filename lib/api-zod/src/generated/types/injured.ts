@@ -18,5 +18,9 @@ export interface Injured {
   injuryDate?: string | null;
   /** @nullable */
   injuryType?: string | null;
+  /** @nullable */
+  injuryDetail?: string | null;
+  /** @nullable */
+  injuryDetailOther?: string | null;
   createdAt: string;
 }

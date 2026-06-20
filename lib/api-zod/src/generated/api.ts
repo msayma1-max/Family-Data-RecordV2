@@ -83,6 +83,7 @@ export const ListBeneficiariesResponse = zod.object({
   "originalArea": zod.string().nullish(),
   "originalAddress": zod.string().nullish(),
   "currentNeighborhood": zod.string().nullish(),
+  "shelterName": zod.string().nullish(),
   "housingType": zod.string().nullish(),
   "propertyDamage": zod.string().nullish(),
   "branchId": zod.number(),
@@ -118,6 +119,7 @@ export const CreateBeneficiaryBody = zod.object({
   "originalArea": zod.string().nullish(),
   "originalAddress": zod.string().nullish(),
   "currentNeighborhood": zod.string().nullish(),
+  "shelterName": zod.string().nullish(),
   "housingType": zod.string().nullish(),
   "propertyDamage": zod.string().nullish(),
   "branchId": zod.number(),
@@ -175,6 +177,7 @@ export const ExportBeneficiariesResponseItem = zod.object({
   "originalArea": zod.string().nullish(),
   "originalAddress": zod.string().nullish(),
   "currentNeighborhood": zod.string().nullish(),
+  "shelterName": zod.string().nullish(),
   "housingType": zod.string().nullish(),
   "propertyDamage": zod.string().nullish(),
   "branchId": zod.number(),
@@ -251,6 +254,7 @@ export const GetBeneficiaryResponse = zod.object({
   "originalArea": zod.string().nullish(),
   "originalAddress": zod.string().nullish(),
   "currentNeighborhood": zod.string().nullish(),
+  "shelterName": zod.string().nullish(),
   "housingType": zod.string().nullish(),
   "propertyDamage": zod.string().nullish(),
   "branchId": zod.number(),
@@ -285,6 +289,7 @@ export const UpdateBeneficiaryBody = zod.object({
   "originalArea": zod.string().nullish(),
   "originalAddress": zod.string().nullish(),
   "currentNeighborhood": zod.string().nullish(),
+  "shelterName": zod.string().nullish(),
   "housingType": zod.string().nullish(),
   "propertyDamage": zod.string().nullish(),
   "status": zod.string().nullish(),
@@ -309,6 +314,7 @@ export const UpdateBeneficiaryResponse = zod.object({
   "originalArea": zod.string().nullish(),
   "originalAddress": zod.string().nullish(),
   "currentNeighborhood": zod.string().nullish(),
+  "shelterName": zod.string().nullish(),
   "housingType": zod.string().nullish(),
   "propertyDamage": zod.string().nullish(),
   "branchId": zod.number(),
@@ -358,6 +364,7 @@ export const TransferBeneficiaryResponse = zod.object({
   "originalArea": zod.string().nullish(),
   "originalAddress": zod.string().nullish(),
   "currentNeighborhood": zod.string().nullish(),
+  "shelterName": zod.string().nullish(),
   "housingType": zod.string().nullish(),
   "propertyDamage": zod.string().nullish(),
   "branchId": zod.number(),
@@ -760,6 +767,8 @@ export const ListInjuredResponseItem = zod.object({
   "phone": zod.string().nullish(),
   "injuryDate": zod.string().nullish(),
   "injuryType": zod.string().nullish(),
+  "injuryDetail": zod.string().nullish(),
+  "injuryDetailOther": zod.string().nullish(),
   "createdAt": zod.string()
 })
 export const ListInjuredResponse = zod.array(ListInjuredResponseItem)
@@ -774,7 +783,9 @@ export const CreateInjuredBody = zod.object({
   "nationalId": zod.string().nullish(),
   "phone": zod.string().nullish(),
   "injuryDate": zod.string().nullish(),
-  "injuryType": zod.string().nullish()
+  "injuryType": zod.string().nullish(),
+  "injuryDetail": zod.string().nullish(),
+  "injuryDetailOther": zod.string().nullish()
 })
 
 
