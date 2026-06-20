@@ -5,6 +5,10 @@
  * Charity Management System API
  * OpenAPI spec version: 0.1.0
  */
+import type { ChildRegistration } from './childRegistration';
+import type { InjuredRegistration } from './injuredRegistration';
+import type { PatientRegistration } from './patientRegistration';
+import type { PaymentAccountRegistration } from './paymentAccountRegistration';
 
 export interface BeneficiaryInput {
   fullName: string;
@@ -43,4 +47,8 @@ export interface BeneficiaryInput {
   branchId: number;
   /** @nullable */
   notes?: string | null;
+  children?: ChildRegistration[];
+  patients?: PatientRegistration[];
+  injured?: InjuredRegistration[];
+  paymentAccounts?: PaymentAccountRegistration[];
 }

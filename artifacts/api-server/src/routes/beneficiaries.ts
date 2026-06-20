@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, beneficiariesTable, branchesTable, assistancesTable } from "@workspace/db";
+import { db, beneficiariesTable, branchesTable, assistancesTable, childrenTable, patientsTable, injuredTable, paymentAccountsTable } from "@workspace/db";
 import { eq, ilike, or, count, desc, and, sql, inArray, exists, notExists, gte, type SQL } from "drizzle-orm";
 import { requireAuth } from "../lib/auth";
 import {
@@ -335,11 +335,38 @@ router.post("/beneficiaries", async (req, res): Promise<void> => {
     return;
   }
 
+  const { children, patients, injured, paymentAccounts, ...beneficiaryData } = parsed.data;
+
+  // Bound nested arrays to prevent unauthenticated bulk-row amplification.
+  const MAX_NESTED = 50;
+  if (
+    (children?.length ?? 0) > MAX_NESTED ||
+    (patients?.length ?? 0) > MAX_NESTED ||
+    (injured?.length ?? 0) > MAX_NESTED ||
+    (paymentAccounts?.length ?? 0) > MAX_NESTED
+  ) {
+    res.status(400).json({ error: "عدد السجلات المرفقة كبير جداً" });
+    return;
+  }
+
+  // Enforce the bank invariant for any caller (the UI already does this).
+  const hasInvalidBankAccount = (paymentAccounts ?? []).some(
+    (a) =>
+      a.accountValue?.trim() &&
+      a.accountType === "bank" &&
+      a.bankIdentifierType !== "mobile" &&
+      a.bankIdentifierType !== "iban"
+  );
+  if (hasInvalidBankAccount) {
+    res.status(400).json({ error: "يجب اختيار طريقة الإدخال للبنك: رقم الجوال أو رقم الآيبان" });
+    return;
+  }
+
   // Check for duplicate national ID
   const existing = await db
     .select({ id: beneficiariesTable.id })
     .from(beneficiariesTable)
-    .where(eq(beneficiariesTable.nationalId, parsed.data.nationalId))
+    .where(eq(beneficiariesTable.nationalId, beneficiaryData.nationalId))
     .limit(1);
 
   if (existing.length > 0) {
@@ -349,10 +376,53 @@ router.post("/beneficiaries", async (req, res): Promise<void> => {
 
   const fileNumber = generateFileNumber();
 
-  const [beneficiary] = await db
-    .insert(beneficiariesTable)
-    .values({ ...parsed.data, fileNumber })
-    .returning();
+  // Create the beneficiary and any nested sub-resources atomically so a public
+  // registration either persists in full or not at all.
+  const beneficiary = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(beneficiariesTable)
+      .values({ ...beneficiaryData, fileNumber })
+      .returning();
+
+    const childRows = (children ?? []).filter((c) => c.name?.trim());
+    if (childRows.length > 0) {
+      await tx.insert(childrenTable).values(
+        childRows.map((c) => ({ ...c, beneficiaryId: created.id }))
+      );
+    }
+
+    const patientRows = (patients ?? []).filter((p) => p.name?.trim());
+    if (patientRows.length > 0) {
+      await tx.insert(patientsTable).values(
+        patientRows.map((p) => ({ ...p, beneficiaryId: created.id }))
+      );
+    }
+
+    const injuredRows = (injured ?? []).filter((inj) => inj.name?.trim());
+    if (injuredRows.length > 0) {
+      await tx.insert(injuredTable).values(
+        injuredRows.map((inj) => ({
+          ...inj,
+          injuryDetailOther: inj.injuryDetail === "أخرى" ? (inj.injuryDetailOther ?? "") : "",
+          beneficiaryId: created.id,
+        }))
+      );
+    }
+
+    const accountRows = (paymentAccounts ?? []).filter((a) => a.accountValue?.trim());
+    if (accountRows.length > 0) {
+      await tx.insert(paymentAccountsTable).values(
+        accountRows.map((a) => ({
+          accountType: a.accountType,
+          bankIdentifierType: a.accountType === "bank" ? (a.bankIdentifierType ?? null) : null,
+          accountValue: a.accountValue,
+          beneficiaryId: created.id,
+        }))
+      );
+    }
+
+    return created;
+  });
 
   res.status(201).json(await formatBeneficiary(beneficiary));
 });

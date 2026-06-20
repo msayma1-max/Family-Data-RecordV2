@@ -149,6 +149,75 @@ export interface Beneficiary {
   createdAt: string;
 }
 
+export interface ChildRegistration {
+  name: string;
+  /** @nullable */
+  nationalId?: string | null;
+  /** @nullable */
+  dateOfBirth?: string | null;
+  /** @nullable */
+  guardianName?: string | null;
+  /** @nullable */
+  guardianNationalId?: string | null;
+  /** @nullable */
+  guardianPhone?: string | null;
+}
+
+export interface PatientRegistration {
+  name: string;
+  /** @nullable */
+  nationalId?: string | null;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  condition?: string | null;
+  /** @nullable */
+  needs?: string | null;
+}
+
+export interface InjuredRegistration {
+  name: string;
+  /** @nullable */
+  nationalId?: string | null;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  injuryDate?: string | null;
+  /** @nullable */
+  injuryType?: string | null;
+  /** @nullable */
+  injuryDetail?: string | null;
+  /** @nullable */
+  injuryDetailOther?: string | null;
+}
+
+export type PaymentAccountRegistrationAccountType = typeof PaymentAccountRegistrationAccountType[keyof typeof PaymentAccountRegistrationAccountType];
+
+
+export const PaymentAccountRegistrationAccountType = {
+  bank: 'bank',
+  paypal: 'paypal',
+  jawwal_pay: 'jawwal_pay',
+} as const;
+
+/**
+ * @nullable
+ */
+export type PaymentAccountRegistrationBankIdentifierType = typeof PaymentAccountRegistrationBankIdentifierType[keyof typeof PaymentAccountRegistrationBankIdentifierType] | null;
+
+
+export const PaymentAccountRegistrationBankIdentifierType = {
+  mobile: 'mobile',
+  iban: 'iban',
+} as const;
+
+export interface PaymentAccountRegistration {
+  accountType: PaymentAccountRegistrationAccountType;
+  /** @nullable */
+  bankIdentifierType?: PaymentAccountRegistrationBankIdentifierType;
+  accountValue: string;
+}
+
 export interface BeneficiaryInput {
   fullName: string;
   nationalId: string;
@@ -186,6 +255,10 @@ export interface BeneficiaryInput {
   branchId: number;
   /** @nullable */
   notes?: string | null;
+  children?: ChildRegistration[];
+  patients?: PatientRegistration[];
+  injured?: InjuredRegistration[];
+  paymentAccounts?: PaymentAccountRegistration[];
 }
 
 export interface BeneficiaryUpdate {

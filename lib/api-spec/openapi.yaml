@@ -1154,6 +1154,22 @@ components:
           type: integer
         notes:
           type: ["string", "null"]
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChildRegistration"
+        patients:
+          type: array
+          items:
+            $ref: "#/components/schemas/PatientRegistration"
+        injured:
+          type: array
+          items:
+            $ref: "#/components/schemas/InjuredRegistration"
+        paymentAccounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentAccountRegistration"
 
     BeneficiaryUpdate:
       type: object
@@ -1598,6 +1614,70 @@ components:
           type: ["string", "null"]
         injuryDetailOther:
           type: ["string", "null"]
+
+    ChildRegistration:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        dateOfBirth:
+          type: ["string", "null"]
+        guardianName:
+          type: ["string", "null"]
+        guardianNationalId:
+          type: ["string", "null"]
+        guardianPhone:
+          type: ["string", "null"]
+
+    PatientRegistration:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        condition:
+          type: ["string", "null"]
+        needs:
+          type: ["string", "null"]
+
+    InjuredRegistration:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        injuryDate:
+          type: ["string", "null"]
+        injuryType:
+          type: ["string", "null"]
+        injuryDetail:
+          type: ["string", "null"]
+        injuryDetailOther:
+          type: ["string", "null"]
+
+    PaymentAccountRegistration:
+      type: object
+      required: [accountType, accountValue]
+      properties:
+        accountType:
+          type: string
+          enum: [bank, paypal, jawwal_pay]
+        bankIdentifierType:
+          type: ["string", "null"]
+          enum: [mobile, iban, null]
+        accountValue:
+          type: string
 
     DashboardStats:
       type: object

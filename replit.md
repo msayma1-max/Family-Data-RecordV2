@@ -44,10 +44,13 @@
 - Public endpoints: beneficiary registration, lookup by national ID, complaints submission
 - File numbers auto-generated as `BEN-{timestamp}-{random}`
 - Pagination on beneficiary list (default 20 per page)
+- Public beneficiary registration (`POST /beneficiaries`) accepts nested `children`/`patients`/`injured`/`paymentAccounts` arrays and persists them transactionally; the granular `/children`, `/patients`, `/injured`, `/payment-accounts` POSTs stay staff-only (auth)
+- Beneficiaries have an optional `shelterName` (set by the shelter/camp registration portal)
+- Injured: `injuryType` holds severity (طفيفة/متوسطة/خطيرة), `injuryDetail` holds the type (بتر/شلل/فقد أطراف/فقد العين/كلاهما/أخرى), and `injuryDetailOther` is free-text used only when detail = أخرى
 
 ## Product
 
-- **Beneficiaries** can register, inquire about their file status, and submit complaints
+- **Beneficiaries** can register (as neighborhood residents via "تسجيل سكان الأحياء" or shelter/camp residents via "تسجيل مراكز الإيواء والمخيمات") and submit complaints
 - **Branch Managers** (7 branches for 7 Gaza neighborhoods) manage their branch's beneficiaries, record assistance, add notes, and handle complaints
 - **Admins** have full access: all branches, all data, user management, reports, Excel export
 

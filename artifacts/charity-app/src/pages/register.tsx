@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCreateBeneficiary, useCreateChild, useCreatePatient, useCreateInjured, useCreatePaymentAccount } from "@workspace/api-client-react";
+import { useCreateBeneficiary } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,10 +46,6 @@ const accountValuePlaceholder = (acct: PaymentAcct): string => {
 export default function Register({ mode = "neighborhood" }: { mode?: "neighborhood" | "shelter" }) {
   const { toast } = useToast();
   const createBeneficiary = useCreateBeneficiary();
-  const createChild = useCreateChild();
-  const createPatient = useCreatePatient();
-  const createInjured = useCreateInjured();
-  const createPaymentAccount = useCreatePaymentAccount();
 
   const [successFileNumber, setSuccessFileNumber] = useState<string | null>(null);
   const [selectedBranchId, setSelectedBranchId] = useState<string>("");
@@ -98,39 +94,24 @@ export default function Register({ mode = "neighborhood" }: { mode?: "neighborho
     if (data.familyMembersCount) data.familyMembersCount = Number(data.familyMembersCount);
     else data.familyMembersCount = 1;
 
+    data.children = children.filter(c => c.name.trim());
+    data.patients = patients.filter(p => p.name.trim());
+    data.injured = injured
+      .filter(inj => inj.name.trim())
+      .map(inj => ({
+        ...inj,
+        injuryDetailOther: inj.injuryDetail === "أخرى" ? inj.injuryDetailOther : "",
+      }));
+    data.paymentAccounts = paymentAccounts
+      .filter(a => a.accountValue.trim())
+      .map(a => ({
+        accountType: a.accountType,
+        bankIdentifierType: a.accountType === "bank" ? a.bankIdentifierType : null,
+        accountValue: a.accountValue.trim(),
+      }));
+
     try {
       const result = await createBeneficiary.mutateAsync({ data });
-      const beneficiaryId = result.id;
-
-      const childPromises = children
-        .filter(c => c.name.trim())
-        .map(c => createChild.mutateAsync({ data: { beneficiaryId, ...c } }));
-
-      const patientPromises = patients
-        .filter(p => p.name.trim())
-        .map(p => createPatient.mutateAsync({ data: { beneficiaryId, ...p } }));
-
-      const injuredPromises = injured
-        .filter(inj => inj.name.trim())
-        .map(inj => createInjured.mutateAsync({ data: {
-          beneficiaryId,
-          ...inj,
-          injuryDetailOther: inj.injuryDetail === "أخرى" ? inj.injuryDetailOther : "",
-        } }));
-
-      const paymentAccountPromises = paymentAccounts
-        .filter(a => a.accountValue.trim())
-        .map(a => createPaymentAccount.mutateAsync({
-          data: {
-            nationalId: data.nationalId,
-            accountType: a.accountType,
-            bankIdentifierType: a.accountType === "bank" ? a.bankIdentifierType : null,
-            accountValue: a.accountValue.trim(),
-          },
-        }));
-
-      await Promise.allSettled([...childPromises, ...patientPromises, ...injuredPromises, ...paymentAccountPromises]);
-
       setSuccessFileNumber(result.fileNumber);
       window.scrollTo(0, 0);
     } catch {

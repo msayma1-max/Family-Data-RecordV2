@@ -123,7 +123,36 @@ export const CreateBeneficiaryBody = zod.object({
   "housingType": zod.string().nullish(),
   "propertyDamage": zod.string().nullish(),
   "branchId": zod.number(),
-  "notes": zod.string().nullish()
+  "notes": zod.string().nullish(),
+  "children": zod.array(zod.object({
+  "name": zod.string(),
+  "nationalId": zod.string().nullish(),
+  "dateOfBirth": zod.string().nullish(),
+  "guardianName": zod.string().nullish(),
+  "guardianNationalId": zod.string().nullish(),
+  "guardianPhone": zod.string().nullish()
+})).optional(),
+  "patients": zod.array(zod.object({
+  "name": zod.string(),
+  "nationalId": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "condition": zod.string().nullish(),
+  "needs": zod.string().nullish()
+})).optional(),
+  "injured": zod.array(zod.object({
+  "name": zod.string(),
+  "nationalId": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "injuryDate": zod.string().nullish(),
+  "injuryType": zod.string().nullish(),
+  "injuryDetail": zod.string().nullish(),
+  "injuryDetailOther": zod.string().nullish()
+})).optional(),
+  "paymentAccounts": zod.array(zod.object({
+  "accountType": zod.enum(['bank', 'paypal', 'jawwal_pay']),
+  "bankIdentifierType": zod.union([zod.literal('mobile'),zod.literal('iban'),zod.literal(null)]).nullish(),
+  "accountValue": zod.string()
+})).optional()
 })
 
 
