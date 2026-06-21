@@ -69,7 +69,7 @@ router.patch("/branches/:id", requireAdmin, async (req, res): Promise<void> => {
     .returning();
 
   if (!branch) {
-    res.status(404).json({ error: "الشعبة غير موجودة" });
+    res.status(404).json({ error: "الحي غير موجود" });
     return;
   }
 

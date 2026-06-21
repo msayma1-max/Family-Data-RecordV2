@@ -278,16 +278,16 @@ export default function BranchDashboard() {
       <Dialog open={!!transferBen} onOpenChange={(open) => { if (!open) setTransferBen(null); }}>
         <DialogContent className="rtl">
           <DialogHeader>
-            <DialogTitle>طلب نقل مستفيد إلى شعبة أخرى</DialogTitle>
+            <DialogTitle>طلب نقل مستفيد إلى حي آخر</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-2">
             <p className="text-sm text-gray-600">
               المستفيد: <span className="font-medium text-gray-900">{transferBen?.fullName}</span>
             </p>
             <div className="space-y-2">
-              <Label>الشعبة المراد النقل إليها</Label>
+              <Label>الحي المراد النقل إليه</Label>
               <Select value={toBranchId} onValueChange={setToBranchId}>
-                <SelectTrigger><SelectValue placeholder="اختر الشعبة" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="اختر الحي" /></SelectTrigger>
                 <SelectContent>
                   {(branches || [])
                     .filter((br) => br.id !== user?.branchId)

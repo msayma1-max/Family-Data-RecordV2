@@ -524,13 +524,13 @@ router.post("/beneficiaries/import", requireAuth, async (req, res): Promise<void
   let targetBranchId: number;
   if (user.role === "branch_manager") {
     if (user.branchId == null) {
-      res.status(403).json({ error: "لا توجد شعبة مخصصة لحسابك" });
+      res.status(403).json({ error: "لا يوجد حي مخصص لحسابك" });
       return;
     }
     targetBranchId = user.branchId;
   } else {
     if (parsed.data.targetBranchId == null) {
-      res.status(400).json({ error: "يجب اختيار الشعبة المستهدفة" });
+      res.status(400).json({ error: "يجب اختيار الحي المستهدف" });
       return;
     }
     targetBranchId = parsed.data.targetBranchId;
@@ -542,7 +542,7 @@ router.post("/beneficiaries/import", requireAuth, async (req, res): Promise<void
     .where(eq(branchesTable.id, targetBranchId))
     .limit(1);
   if (branchRows.length === 0) {
-    res.status(400).json({ error: "الشعبة المستهدفة غير موجودة" });
+    res.status(400).json({ error: "الحي المستهدف غير موجود" });
     return;
   }
 

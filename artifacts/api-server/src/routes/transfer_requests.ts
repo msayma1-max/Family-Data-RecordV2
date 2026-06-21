@@ -142,7 +142,7 @@ router.post("/transfer-requests", requireAuth, async (req, res): Promise<void> =
   }
 
   if (currentBranchId != null && currentBranchId === parsed.data.toBranchId) {
-    res.status(400).json({ error: "المستفيد موجود بالفعل في هذه الشعبة" });
+    res.status(400).json({ error: "المستفيد موجود بالفعل في هذا الحي" });
     return;
   }
 

@@ -67,7 +67,7 @@ export default function ImportBeneficiariesPage({ isAdmin = false }: ImportBenef
   const handleImport = async () => {
     if (rows.length === 0) return;
     if (isAdmin && !targetBranchId) {
-      toast({ title: "يرجى اختيار الشعبة المستهدفة", variant: "destructive" });
+      toast({ title: "يرجى اختيار الحي المستهدف", variant: "destructive" });
       return;
     }
 
@@ -115,16 +115,16 @@ export default function ImportBeneficiariesPage({ isAdmin = false }: ImportBenef
 
           {isAdmin && (
             <div className="space-y-2 max-w-sm">
-              <Label>الشعبة المستهدفة</Label>
+              <Label>الحي المستهدف</Label>
               <Select value={targetBranchId} onValueChange={setTargetBranchId}>
-                <SelectTrigger><SelectValue placeholder="اختر الشعبة" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="اختر الحي" /></SelectTrigger>
                 <SelectContent>
                   {(branches || []).map((b) => (
                     <SelectItem key={b.id} value={String(b.id)}>{b.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-gray-500">سيتم إضافة جميع السجلات إلى هذه الشعبة</p>
+              <p className="text-xs text-gray-500">سيتم إضافة جميع السجلات إلى هذا الحي</p>
             </div>
           )}
 
