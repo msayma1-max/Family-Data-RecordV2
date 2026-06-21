@@ -114,10 +114,14 @@ export default function Register({ mode = "neighborhood" }: { mode?: "neighborho
       const result = await createBeneficiary.mutateAsync({ data });
       setSuccessFileNumber(result.fileNumber);
       window.scrollTo(0, 0);
-    } catch {
+    } catch (err) {
+      const apiMessage =
+        err && typeof err === "object" && "data" in err
+          ? (err as { data?: { error?: string } }).data?.error
+          : undefined;
       toast({
         title: "خطأ في التسجيل",
-        description: "يرجى التحقق من البيانات المدخلة والمحاولة مرة أخرى",
+        description: apiMessage || "يرجى التحقق من البيانات المدخلة والمحاولة مرة أخرى",
         variant: "destructive",
       });
     }

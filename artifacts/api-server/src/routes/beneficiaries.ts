@@ -311,6 +311,9 @@ router.post("/beneficiaries", async (req, res): Promise<void> => {
     return;
   }
 
+  // Normalize the national ID so whitespace variants don't bypass uniqueness.
+  beneficiaryData.nationalId = beneficiaryData.nationalId.trim();
+
   // Check for duplicate national ID
   const existing = await db
     .select({ id: beneficiariesTable.id })
@@ -327,51 +330,70 @@ router.post("/beneficiaries", async (req, res): Promise<void> => {
 
   // Create the beneficiary and any nested sub-resources atomically so a public
   // registration either persists in full or not at all.
-  const beneficiary = await db.transaction(async (tx) => {
-    const [created] = await tx
-      .insert(beneficiariesTable)
-      .values({ ...beneficiaryData, fileNumber })
-      .returning();
+  let beneficiary;
+  try {
+    beneficiary = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(beneficiariesTable)
+        .values({ ...beneficiaryData, fileNumber })
+        .returning();
 
-    const childRows = (children ?? []).filter((c) => c.name?.trim());
-    if (childRows.length > 0) {
-      await tx.insert(childrenTable).values(
-        childRows.map((c) => ({ ...c, beneficiaryId: created.id }))
-      );
+      const childRows = (children ?? []).filter((c) => c.name?.trim());
+      if (childRows.length > 0) {
+        await tx.insert(childrenTable).values(
+          childRows.map((c) => ({ ...c, beneficiaryId: created.id }))
+        );
+      }
+
+      const patientRows = (patients ?? []).filter((p) => p.name?.trim());
+      if (patientRows.length > 0) {
+        await tx.insert(patientsTable).values(
+          patientRows.map((p) => ({ ...p, beneficiaryId: created.id }))
+        );
+      }
+
+      const injuredRows = (injured ?? []).filter((inj) => inj.name?.trim());
+      if (injuredRows.length > 0) {
+        await tx.insert(injuredTable).values(
+          injuredRows.map((inj) => ({
+            ...inj,
+            injuryDetailOther: inj.injuryDetail === "أخرى" ? (inj.injuryDetailOther ?? "") : "",
+            beneficiaryId: created.id,
+          }))
+        );
+      }
+
+      const accountRows = (paymentAccounts ?? []).filter((a) => a.accountValue?.trim());
+      if (accountRows.length > 0) {
+        await tx.insert(paymentAccountsTable).values(
+          accountRows.map((a) => ({
+            accountType: a.accountType,
+            bankIdentifierType: a.accountType === "bank" ? (a.bankIdentifierType ?? null) : null,
+            accountValue: a.accountValue,
+            beneficiaryId: created.id,
+          }))
+        );
+      }
+
+      return created;
+    });
+  } catch (err) {
+    // The DB enforces unique national_id and file_number. Map a duplicate
+    // national_id (incl. select-then-insert races) to a clear 400, and a rare
+    // file_number generation collision to a retryable 409 — never a raw 500.
+    const code = err && typeof err === "object" ? (err as { code?: string }).code : undefined;
+    const constraint =
+      err && typeof err === "object" ? (err as { constraint?: string }).constraint ?? "" : "";
+    if (code === "23505" && constraint.includes("national_id")) {
+      res.status(400).json({ error: "رقم الهوية مسجل مسبقاً في النظام" });
+      return;
     }
-
-    const patientRows = (patients ?? []).filter((p) => p.name?.trim());
-    if (patientRows.length > 0) {
-      await tx.insert(patientsTable).values(
-        patientRows.map((p) => ({ ...p, beneficiaryId: created.id }))
-      );
+    if (code === "23505" && constraint.includes("file_number")) {
+      res.status(409).json({ error: "تعذّر إنشاء الملف، يرجى المحاولة مرة أخرى" });
+      return;
     }
-
-    const injuredRows = (injured ?? []).filter((inj) => inj.name?.trim());
-    if (injuredRows.length > 0) {
-      await tx.insert(injuredTable).values(
-        injuredRows.map((inj) => ({
-          ...inj,
-          injuryDetailOther: inj.injuryDetail === "أخرى" ? (inj.injuryDetailOther ?? "") : "",
-          beneficiaryId: created.id,
-        }))
-      );
-    }
-
-    const accountRows = (paymentAccounts ?? []).filter((a) => a.accountValue?.trim());
-    if (accountRows.length > 0) {
-      await tx.insert(paymentAccountsTable).values(
-        accountRows.map((a) => ({
-          accountType: a.accountType,
-          bankIdentifierType: a.accountType === "bank" ? (a.bankIdentifierType ?? null) : null,
-          accountValue: a.accountValue,
-          beneficiaryId: created.id,
-        }))
-      );
-    }
-
-    return created;
-  });
+    throw err;
+  }
 
   res.status(201).json(await formatBeneficiary(beneficiary));
 });
