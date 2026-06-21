@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, beneficiariesTable, branchesTable, assistancesTable, childrenTable, patientsTable, injuredTable, paymentAccountsTable } from "@workspace/db";
+import { db, beneficiariesTable, branchesTable, assistancesTable, childrenTable, patientsTable, injuredTable, paymentAccountsTable, complaintsTable, notesTable, transferRequestsTable } from "@workspace/db";
 import { eq, ne, ilike, or, count, desc, and, sql, inArray, exists, notExists, gte, isNull, isNotNull, type SQL } from "drizzle-orm";
 import { requireAuth, requireAdmin } from "../lib/auth";
 import {
@@ -746,15 +746,21 @@ router.delete("/beneficiaries/:id", requireAuth, async (req, res): Promise<void>
     return;
   }
 
-  const [b] = await db
-    .delete(beneficiariesTable)
-    .where(eq(beneficiariesTable.id, params.data.id))
-    .returning();
+  const id = params.data.id;
 
-  if (!b) {
-    res.status(404).json({ error: "الملف غير موجود" });
-    return;
-  }
+  // Remove all dependent records first (no ON DELETE CASCADE on the FKs),
+  // then delete the beneficiary — all in a single transaction.
+  await db.transaction(async (tx) => {
+    await tx.delete(transferRequestsTable).where(eq(transferRequestsTable.beneficiaryId, id));
+    await tx.delete(assistancesTable).where(eq(assistancesTable.beneficiaryId, id));
+    await tx.delete(complaintsTable).where(eq(complaintsTable.beneficiaryId, id));
+    await tx.delete(notesTable).where(eq(notesTable.beneficiaryId, id));
+    await tx.delete(childrenTable).where(eq(childrenTable.beneficiaryId, id));
+    await tx.delete(patientsTable).where(eq(patientsTable.beneficiaryId, id));
+    await tx.delete(injuredTable).where(eq(injuredTable.beneficiaryId, id));
+    await tx.delete(paymentAccountsTable).where(eq(paymentAccountsTable.beneficiaryId, id));
+    await tx.delete(beneficiariesTable).where(eq(beneficiariesTable.id, id));
+  });
 
   res.sendStatus(204);
 });
