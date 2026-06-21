@@ -41,7 +41,7 @@
 - Session-based auth using `session_token` cookie (7-day expiry)
 - Password hashed with SHA-256 + fixed salt (simple; upgrade to bcrypt for production)
 - Branch managers are scoped to their branch — cannot see other branches' data
-- Public endpoints: beneficiary registration, lookup by national ID, complaints submission
+- Public endpoints: beneficiary registration (two portals: neighborhood residents + shelter/camp residents), complaints submission
 - File numbers auto-generated as `BEN-{timestamp}-{random}`
 - Pagination on beneficiary list (default 20 per page)
 - Public beneficiary registration (`POST /beneficiaries`) accepts nested `children`/`patients`/`injured`/`paymentAccounts` arrays and persists them transactionally; the granular `/children`, `/patients`, `/injured`, `/payment-accounts` POSTs stay staff-only (auth)
@@ -65,7 +65,6 @@
 - Always run codegen after modifying `lib/api-spec/openapi.yaml`
 - `pnpm --filter @workspace/db run push` needed after schema changes
 - CORS is configured with `credentials: true` — required for cookie-based auth
-- The `beneficiaries/lookup` endpoint is public (no auth required)
 
 ## Pointers
 

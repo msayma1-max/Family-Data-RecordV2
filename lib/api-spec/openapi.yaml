@@ -142,27 +142,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/Beneficiary"
 
-  /beneficiaries/lookup:
-    get:
-      operationId: lookupBeneficiary
-      tags: [beneficiaries]
-      summary: Lookup beneficiary by national ID (public)
-      parameters:
-        - name: nationalId
-          in: query
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Beneficiary info
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BeneficiaryPublic"
-        "404":
-          description: Not found
-
   /beneficiaries/export:
     get:
       operationId: exportBeneficiaries
@@ -1209,25 +1188,6 @@ components:
         propertyDamage:
           type: ["string", "null"]
         status:
-          type: ["string", "null"]
-        notes:
-          type: ["string", "null"]
-
-    BeneficiaryPublic:
-      type: object
-      required: [fullName, fileNumber, branchName, status, assistanceCount]
-      properties:
-        fullName:
-          type: string
-        fileNumber:
-          type: string
-        branchName:
-          type: string
-        status:
-          type: string
-        assistanceCount:
-          type: integer
-        lastAssistanceDate:
           type: ["string", "null"]
         notes:
           type: ["string", "null"]

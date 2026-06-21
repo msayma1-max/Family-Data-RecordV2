@@ -5,7 +5,6 @@ import { requireAuth } from "../lib/auth";
 import {
   ListBeneficiariesQueryParams,
   CreateBeneficiaryBody,
-  LookupBeneficiaryQueryParams,
   GetBeneficiaryParams,
   UpdateBeneficiaryParams,
   UpdateBeneficiaryBody,
@@ -221,56 +220,6 @@ async function enrichBeneficiaries(rows: (typeof beneficiariesTable.$inferSelect
     createdAt: b.createdAt.toISOString(),
   }));
 }
-
-// Public lookup
-router.get("/beneficiaries/lookup", async (req, res): Promise<void> => {
-  const parsed = LookupBeneficiaryQueryParams.safeParse(req.query);
-  if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
-    return;
-  }
-
-  const rows = await db
-    .select()
-    .from(beneficiariesTable)
-    .where(eq(beneficiariesTable.nationalId, parsed.data.nationalId))
-    .limit(1);
-
-  if (rows.length === 0) {
-    res.status(404).json({ error: "لم يتم العثور على ملف" });
-    return;
-  }
-
-  const b = rows[0];
-  const branches = await db.select().from(branchesTable).where(eq(branchesTable.id, b.branchId)).limit(1);
-  const assistanceCounts = await db
-    .select({ cnt: count() })
-    .from(assistancesTable)
-    .where(eq(assistancesTable.beneficiaryId, b.id));
-  const lastAid = await db
-    .select({ date: assistancesTable.date })
-    .from(assistancesTable)
-    .where(eq(assistancesTable.beneficiaryId, b.id))
-    .orderBy(desc(assistancesTable.date))
-    .limit(1);
-
-  const statusMap: Record<string, string> = {
-    pending: "قيد المراجعة",
-    approved: "مقبول",
-    rejected: "مرفوض",
-    active: "نشط",
-  };
-
-  res.json({
-    fullName: b.fullName,
-    fileNumber: b.fileNumber,
-    branchName: branches[0]?.name ?? "غير محدد",
-    status: statusMap[b.status] ?? b.status,
-    assistanceCount: Number(assistanceCounts[0]?.cnt ?? 0),
-    lastAssistanceDate: lastAid[0]?.date ?? null,
-    notes: b.notes,
-  });
-});
 
 // List
 router.get("/beneficiaries", requireAuth, async (req, res): Promise<void> => {

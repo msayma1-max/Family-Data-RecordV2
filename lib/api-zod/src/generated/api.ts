@@ -157,24 +157,6 @@ export const CreateBeneficiaryBody = zod.object({
 
 
 /**
- * @summary Lookup beneficiary by national ID (public)
- */
-export const LookupBeneficiaryQueryParams = zod.object({
-  "nationalId": zod.coerce.string()
-})
-
-export const LookupBeneficiaryResponse = zod.object({
-  "fullName": zod.string(),
-  "fileNumber": zod.string(),
-  "branchName": zod.string(),
-  "status": zod.string(),
-  "assistanceCount": zod.number(),
-  "lastAssistanceDate": zod.string().nullish(),
-  "notes": zod.string().nullish()
-})
-
-
-/**
  * @summary Export filtered beneficiaries (full list, no pagination)
  */
 export const ExportBeneficiariesQueryParams = zod.object({

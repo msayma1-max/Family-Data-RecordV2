@@ -31,7 +31,6 @@ import type {
   BeneficiaryImportResult,
   BeneficiaryInput,
   BeneficiaryListResponse,
-  BeneficiaryPublic,
   BeneficiaryUpdate,
   Branch,
   BranchInput,
@@ -56,7 +55,6 @@ import type {
   ListPatientsParams,
   ListPaymentAccountsParams,
   LoginInput,
-  LookupBeneficiaryParams,
   Note,
   NoteInput,
   Patient,
@@ -531,90 +529,6 @@ export const useCreateBeneficiary = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getCreateBeneficiaryMutationOptions(options));
     }
-
-export const getLookupBeneficiaryUrl = (params: LookupBeneficiaryParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/beneficiaries/lookup?${stringifiedParams}` : `/api/beneficiaries/lookup`
-}
-
-/**
- * @summary Lookup beneficiary by national ID (public)
- */
-export const lookupBeneficiary = async (params: LookupBeneficiaryParams, options?: RequestInit): Promise<BeneficiaryPublic> => {
-
-  return customFetch<BeneficiaryPublic>(getLookupBeneficiaryUrl(params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getLookupBeneficiaryQueryKey = (params?: LookupBeneficiaryParams,) => {
-    return [
-    `/api/beneficiaries/lookup`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getLookupBeneficiaryQueryOptions = <TData = Awaited<ReturnType<typeof lookupBeneficiary>>, TError = ErrorType<void>>(params: LookupBeneficiaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof lookupBeneficiary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getLookupBeneficiaryQueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof lookupBeneficiary>>> = ({ signal }) => lookupBeneficiary(params, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lookupBeneficiary>>, TError, TData> & { queryKey: QueryKey }
-}
-
-export type LookupBeneficiaryQueryResult = NonNullable<Awaited<ReturnType<typeof lookupBeneficiary>>>
-export type LookupBeneficiaryQueryError = ErrorType<void>
-
-
-/**
- * @summary Lookup beneficiary by national ID (public)
- */
-
-export function useLookupBeneficiary<TData = Awaited<ReturnType<typeof lookupBeneficiary>>, TError = ErrorType<void>>(
- params: LookupBeneficiaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof lookupBeneficiary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-
-  const queryOptions = getLookupBeneficiaryQueryOptions(params,options)
-
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-
-
-
-
-
 
 export const getExportBeneficiariesUrl = (params?: ExportBeneficiariesParams,) => {
   const normalizedParams = new URLSearchParams();

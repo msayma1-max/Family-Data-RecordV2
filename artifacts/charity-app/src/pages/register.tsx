@@ -133,7 +133,7 @@ export default function Register({ mode = "neighborhood" }: { mode?: "neighborho
             </div>
             <h2 className="text-2xl font-bold text-gray-900">تم تسجيل الملف بنجاح</h2>
             <p className="text-gray-600">
-              تم استلام طلبك وهو الآن قيد المراجعة. يرجى الاحتفاظ برقم الملف التالي للاستعلام لاحقاً:
+              تم استلام طلبك وهو الآن قيد المراجعة. يرجى الاحتفاظ برقم الملف التالي:
             </p>
             <div className="bg-gray-100 p-4 rounded-lg font-mono text-3xl font-bold tracking-wider text-primary">
               {successFileNumber}

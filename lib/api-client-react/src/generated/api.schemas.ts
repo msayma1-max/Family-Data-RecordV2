@@ -302,18 +302,6 @@ export interface BeneficiaryUpdate {
   notes?: string | null;
 }
 
-export interface BeneficiaryPublic {
-  fullName: string;
-  fileNumber: string;
-  branchName: string;
-  status: string;
-  assistanceCount: number;
-  /** @nullable */
-  lastAssistanceDate?: string | null;
-  /** @nullable */
-  notes?: string | null;
-}
-
 export interface BeneficiaryListResponse {
   data: Beneficiary[];
   total: number;
@@ -686,10 +674,6 @@ page?: number | null;
  * @nullable
  */
 limit?: number | null;
-};
-
-export type LookupBeneficiaryParams = {
-nationalId: string;
 };
 
 export type ExportBeneficiariesParams = {
