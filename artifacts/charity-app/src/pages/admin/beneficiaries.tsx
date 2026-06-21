@@ -38,6 +38,7 @@ export default function AdminBeneficiaries() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [socialStatusFilter, setSocialStatusFilter] = useState("all");
+  const [residenceFilter, setResidenceFilter] = useState("all");
   const [branchFilter, setBranchFilter] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const LIMIT = 100;
@@ -46,6 +47,7 @@ export default function AdminBeneficiaries() {
     search: search || undefined,
     status: statusFilter !== "all" ? statusFilter : undefined,
     socialStatus: socialStatusFilter !== "all" ? socialStatusFilter : undefined,
+    residenceType: residenceFilter !== "all" ? residenceFilter : undefined,
     branchId: branchFilter ?? undefined,
     page,
     limit: LIMIT,
@@ -134,6 +136,16 @@ export default function AdminBeneficiaries() {
             <SelectItem value="أعزب فوق 40 عام">أعزب فوق 40</SelectItem>
             <SelectItem value="مطلق">مطلق</SelectItem>
             <SelectItem value="أرملة">أرملة</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={residenceFilter} onValueChange={(v) => { setResidenceFilter(v); setPage(1); }}>
+          <SelectTrigger className="w-[160px]">
+            <SelectValue placeholder="نوع الإقامة" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">كلاهما</SelectItem>
+            <SelectItem value="neighborhood">الأحياء</SelectItem>
+            <SelectItem value="shelter">مراكز الإيواء</SelectItem>
           </SelectContent>
         </Select>
       </div>

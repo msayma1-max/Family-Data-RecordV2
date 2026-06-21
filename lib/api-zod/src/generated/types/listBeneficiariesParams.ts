@@ -28,6 +28,11 @@ socialStatus?: string | null;
  */
 hasReceivedAid?: string | null;
 /**
+ * neighborhood | shelter (omit for both)
+ * @nullable
+ */
+residenceType?: string | null;
+/**
  * @nullable
  */
 page?: number | null;

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, beneficiariesTable, branchesTable, assistancesTable, childrenTable, patientsTable, injuredTable, paymentAccountsTable } from "@workspace/db";
-import { eq, ilike, or, count, desc, and, sql, inArray, exists, notExists, gte, type SQL } from "drizzle-orm";
+import { eq, ne, ilike, or, count, desc, and, sql, inArray, exists, notExists, gte, isNull, isNotNull, type SQL } from "drizzle-orm";
 import { requireAuth } from "../lib/auth";
 import {
   ListBeneficiariesQueryParams,
@@ -229,7 +229,7 @@ router.get("/beneficiaries", requireAuth, async (req, res): Promise<void> => {
     return;
   }
 
-  const { branchId, search, status, socialStatus, hasReceivedAid, page = 1, limit = 20 } = parsed.data;
+  const { branchId, search, status, socialStatus, hasReceivedAid, residenceType, page = 1, limit = 20 } = parsed.data;
   const user = (req as any).user;
 
   // Branch managers can only see their branch
@@ -239,6 +239,11 @@ router.get("/beneficiaries", requireAuth, async (req, res): Promise<void> => {
   if (effectiveBranchId) conditions.push(eq(beneficiariesTable.branchId, effectiveBranchId));
   if (status) conditions.push(eq(beneficiariesTable.status, status));
   if (socialStatus) conditions.push(eq(beneficiariesTable.socialStatus, socialStatus));
+  if (residenceType === "shelter") {
+    conditions.push(and(isNotNull(beneficiariesTable.shelterName), ne(beneficiariesTable.shelterName, ""))!);
+  } else if (residenceType === "neighborhood") {
+    conditions.push(or(isNull(beneficiariesTable.shelterName), eq(beneficiariesTable.shelterName, ""))!);
+  }
   if (search) {
     conditions.push(
       or(

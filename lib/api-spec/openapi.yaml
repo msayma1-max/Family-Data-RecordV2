@@ -108,6 +108,11 @@ paths:
           in: query
           schema:
             type: ["string", "null"]
+        - name: residenceType
+          in: query
+          description: neighborhood | shelter (omit for both)
+          schema:
+            type: ["string", "null"]
         - name: page
           in: query
           schema:

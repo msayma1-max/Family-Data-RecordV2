@@ -60,6 +60,7 @@ export const ListBeneficiariesQueryParams = zod.object({
   "status": zod.coerce.string().nullish(),
   "socialStatus": zod.coerce.string().nullish(),
   "hasReceivedAid": zod.coerce.string().nullish(),
+  "residenceType": zod.coerce.string().nullish().describe('neighborhood | shelter (omit for both)'),
   "page": zod.coerce.number().nullish(),
   "limit": zod.coerce.number().nullish()
 })
