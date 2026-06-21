@@ -390,6 +390,71 @@ export const TransferBeneficiaryResponse = zod.object({
 
 
 /**
+ * @summary List transfer requests
+ */
+export const ListTransferRequestsQueryParams = zod.object({
+  "status": zod.coerce.string().nullish()
+})
+
+export const ListTransferRequestsResponseItem = zod.object({
+  "id": zod.number(),
+  "beneficiaryId": zod.number(),
+  "beneficiaryName": zod.string().nullish(),
+  "fileNumber": zod.string().nullish(),
+  "fromBranchId": zod.number().nullish(),
+  "fromBranchName": zod.string().nullish(),
+  "toBranchId": zod.number(),
+  "toBranchName": zod.string().nullish(),
+  "requestedBy": zod.number().nullish(),
+  "requestedByName": zod.string().nullish(),
+  "reason": zod.string().nullish(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "createdAt": zod.string(),
+  "resolvedAt": zod.string().nullish()
+})
+export const ListTransferRequestsResponse = zod.array(ListTransferRequestsResponseItem)
+
+
+/**
+ * @summary Create a transfer request
+ */
+export const CreateTransferRequestBody = zod.object({
+  "beneficiaryId": zod.number(),
+  "toBranchId": zod.number(),
+  "reason": zod.string().nullish()
+})
+
+
+/**
+ * @summary Approve or reject a transfer request
+ */
+export const UpdateTransferRequestParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateTransferRequestBody = zod.object({
+  "status": zod.enum(['approved', 'rejected'])
+})
+
+export const UpdateTransferRequestResponse = zod.object({
+  "id": zod.number(),
+  "beneficiaryId": zod.number(),
+  "beneficiaryName": zod.string().nullish(),
+  "fileNumber": zod.string().nullish(),
+  "fromBranchId": zod.number().nullish(),
+  "fromBranchName": zod.string().nullish(),
+  "toBranchId": zod.number(),
+  "toBranchName": zod.string().nullish(),
+  "requestedBy": zod.number().nullish(),
+  "requestedByName": zod.string().nullish(),
+  "reason": zod.string().nullish(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "createdAt": zod.string(),
+  "resolvedAt": zod.string().nullish()
+})
+
+
+/**
  * @summary List all branches
  */
 export const ListBranchesResponseItem = zod.object({

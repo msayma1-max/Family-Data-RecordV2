@@ -10,6 +10,7 @@ import notesRouter from "./notes";
 import familyMembersRouter from "./family_members";
 import paymentAccountsRouter from "./payment_accounts";
 import reportsRouter from "./reports";
+import transferRequestsRouter from "./transfer_requests";
 
 const router: IRouter = Router();
 
@@ -24,5 +25,6 @@ router.use(notesRouter);
 router.use(familyMembersRouter);
 router.use(paymentAccountsRouter);
 router.use(reportsRouter);
+router.use(transferRequestsRouter);
 
 export default router;

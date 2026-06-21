@@ -1,12 +1,17 @@
 import { useState } from "react";
-import { useListBeneficiaries, useUpdateBeneficiary, getListBeneficiariesQueryKey } from "@workspace/api-client-react";
+import { useListBeneficiaries, useUpdateBeneficiary, useDeleteBeneficiary, useCreateTransferRequest, useListBranches, getListBeneficiariesQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
+import { useAuth } from "@/lib/auth";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Eye, ChevronRight, ChevronLeft } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { Search, Eye, Trash2, ArrowLeftRight, ChevronRight, ChevronLeft } from "lucide-react";
 
 const STATUS_MAP: Record<string, string> = {
   pending: "قيد المراجعة",
@@ -43,12 +48,47 @@ export default function BranchDashboard() {
 
   const queryClient = useQueryClient();
   const updateMutation = useUpdateBeneficiary();
+  const deleteMutation = useDeleteBeneficiary();
+  const createTransfer = useCreateTransferRequest();
+  const { data: branches } = useListBranches();
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const [transferBen, setTransferBen] = useState<{ id: number; fullName: string } | null>(null);
+  const [toBranchId, setToBranchId] = useState("");
+  const [reason, setReason] = useState("");
 
   const totalPages = data ? Math.ceil(data.total / LIMIT) : 1;
 
   const handleStatusChange = async (id: number, newStatus: string) => {
     await updateMutation.mutateAsync({ id, data: { status: newStatus } });
     queryClient.invalidateQueries({ queryKey: getListBeneficiariesQueryKey() });
+  };
+
+  const handleDelete = async (id: number, name: string) => {
+    if (!confirm(`هل أنت متأكد من حذف ملف "${name}"؟`)) return;
+    await deleteMutation.mutateAsync({ id });
+    queryClient.invalidateQueries({ queryKey: getListBeneficiariesQueryKey() });
+    toast({ title: "تم حذف الملف بنجاح" });
+  };
+
+  const openTransfer = (b: { id: number; fullName: string }) => {
+    setTransferBen(b);
+    setToBranchId("");
+    setReason("");
+  };
+
+  const handleTransferSubmit = async () => {
+    if (!transferBen || !toBranchId) return;
+    try {
+      await createTransfer.mutateAsync({
+        data: { beneficiaryId: transferBen.id, toBranchId: Number(toBranchId), reason: reason || null },
+      });
+      toast({ title: "تم إرسال طلب النقل", description: "بانتظار موافقة الإدارة" });
+      setTransferBen(null);
+    } catch (e: any) {
+      toast({ title: "تعذر إرسال الطلب", description: e?.data?.error || "حدث خطأ", variant: "destructive" });
+    }
   };
 
   return (
@@ -163,11 +203,30 @@ export default function BranchDashboard() {
                     </Select>
                   </TableCell>
                   <TableCell>
-                    <Link href={`/branch/beneficiary/${b.id}`}>
-                      <Button variant="outline" size="sm" className="h-7 px-2 text-xs">
-                        <Eye className="h-3 w-3 ml-1" /> عرض
+                    <div className="flex gap-1">
+                      <Link href={`/branch/beneficiary/${b.id}`}>
+                        <Button variant="outline" size="sm" className="h-7 px-2 text-xs">
+                          <Eye className="h-3 w-3 ml-1" /> عرض
+                        </Button>
+                      </Link>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 px-2 text-xs"
+                        onClick={() => openTransfer({ id: b.id, fullName: b.fullName })}
+                      >
+                        <ArrowLeftRight className="h-3 w-3 ml-1" /> طلب نقل
                       </Button>
-                    </Link>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs text-red-500 hover:text-red-700 hover:bg-red-50"
+                        onClick={() => handleDelete(b.id, b.fullName)}
+                        disabled={deleteMutation.isPending}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
@@ -214,6 +273,43 @@ export default function BranchDashboard() {
           </Button>
         </div>
       )}
+
+      {/* Transfer request dialog */}
+      <Dialog open={!!transferBen} onOpenChange={(open) => { if (!open) setTransferBen(null); }}>
+        <DialogContent className="rtl">
+          <DialogHeader>
+            <DialogTitle>طلب نقل مستفيد إلى شعبة أخرى</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <p className="text-sm text-gray-600">
+              المستفيد: <span className="font-medium text-gray-900">{transferBen?.fullName}</span>
+            </p>
+            <div className="space-y-2">
+              <Label>الشعبة المراد النقل إليها</Label>
+              <Select value={toBranchId} onValueChange={setToBranchId}>
+                <SelectTrigger><SelectValue placeholder="اختر الشعبة" /></SelectTrigger>
+                <SelectContent>
+                  {(branches || [])
+                    .filter((br) => br.id !== user?.branchId)
+                    .map((br) => (
+                      <SelectItem key={br.id} value={br.id.toString()}>{br.name}</SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>سبب النقل (اختياري)</Label>
+              <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="اكتب سبب طلب النقل" />
+            </div>
+            <div className="flex gap-2 pt-2">
+              <Button onClick={handleTransferSubmit} disabled={!toBranchId || createTransfer.isPending}>
+                إرسال الطلب
+              </Button>
+              <Button variant="outline" onClick={() => setTransferBen(null)}>إلغاء</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
-import { LogOut, Users, Settings, BarChart3, Home, GitBranch, MessageSquare, HeartHandshake, Download, Upload } from "lucide-react";
+import { LogOut, Users, Settings, BarChart3, Home, GitBranch, MessageSquare, HeartHandshake, Download, Upload, ArrowLeftRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface AdminLayoutProps {
@@ -18,6 +18,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     { name: "الأحياء", href: "/admin/branches", icon: GitBranch },
     { name: "المستخدمين", href: "/admin/users", icon: Settings },
     { name: "الشكاوى", href: "/admin/complaints", icon: MessageSquare },
+    { name: "طلبات النقل", href: "/admin/transfer-requests", icon: ArrowLeftRight },
     { name: "أنواع المساعدات", href: "/admin/assistance-types", icon: HeartHandshake },
     { name: "التقارير", href: "/admin/reports", icon: BarChart3 },
   ];

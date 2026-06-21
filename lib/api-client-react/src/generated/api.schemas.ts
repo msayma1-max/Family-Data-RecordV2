@@ -368,6 +368,60 @@ export interface TransferInput {
   branchId: number;
 }
 
+export type TransferRequestStatus = typeof TransferRequestStatus[keyof typeof TransferRequestStatus];
+
+
+export const TransferRequestStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface TransferRequest {
+  id: number;
+  beneficiaryId: number;
+  /** @nullable */
+  beneficiaryName?: string | null;
+  /** @nullable */
+  fileNumber?: string | null;
+  /** @nullable */
+  fromBranchId?: number | null;
+  /** @nullable */
+  fromBranchName?: string | null;
+  toBranchId: number;
+  /** @nullable */
+  toBranchName?: string | null;
+  /** @nullable */
+  requestedBy?: number | null;
+  /** @nullable */
+  requestedByName?: string | null;
+  /** @nullable */
+  reason?: string | null;
+  status: TransferRequestStatus;
+  createdAt: string;
+  /** @nullable */
+  resolvedAt?: string | null;
+}
+
+export interface TransferRequestInput {
+  beneficiaryId: number;
+  toBranchId: number;
+  /** @nullable */
+  reason?: string | null;
+}
+
+export type TransferRequestUpdateStatus = typeof TransferRequestUpdateStatus[keyof typeof TransferRequestUpdateStatus];
+
+
+export const TransferRequestUpdateStatus = {
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface TransferRequestUpdate {
+  status: TransferRequestUpdateStatus;
+}
+
 export interface Assistance {
   id: number;
   beneficiaryId: number;
@@ -718,6 +772,13 @@ assistanceTypeMode?: string | null;
  * @nullable
  */
 assistanceTypeId?: number | null;
+};
+
+export type ListTransferRequestsParams = {
+/**
+ * @nullable
+ */
+status?: string | null;
 };
 
 export type ListAssistancesParams = {

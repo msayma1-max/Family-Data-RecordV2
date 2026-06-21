@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db, beneficiariesTable, branchesTable, assistancesTable, childrenTable, patientsTable, injuredTable, paymentAccountsTable } from "@workspace/db";
 import { eq, ne, ilike, or, count, desc, and, sql, inArray, exists, notExists, gte, isNull, isNotNull, type SQL } from "drizzle-orm";
-import { requireAuth } from "../lib/auth";
+import { requireAuth, requireAdmin } from "../lib/auth";
 import {
   ListBeneficiariesQueryParams,
   CreateBeneficiaryBody,
@@ -759,8 +759,8 @@ router.delete("/beneficiaries/:id", requireAuth, async (req, res): Promise<void>
   res.sendStatus(204);
 });
 
-// Transfer
-router.post("/beneficiaries/:id/transfer", requireAuth, async (req, res): Promise<void> => {
+// Transfer (direct move — admin only; branch managers must use /transfer-requests)
+router.post("/beneficiaries/:id/transfer", requireAdmin, async (req, res): Promise<void> => {
   const params = TransferBeneficiaryParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

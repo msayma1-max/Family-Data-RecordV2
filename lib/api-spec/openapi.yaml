@@ -302,6 +302,70 @@ paths:
               schema:
                 $ref: "#/components/schemas/Beneficiary"
 
+  # Transfer Requests
+  /transfer-requests:
+    get:
+      operationId: listTransferRequests
+      tags: [transfer-requests]
+      summary: List transfer requests
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: List of transfer requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TransferRequest"
+
+    post:
+      operationId: createTransferRequest
+      tags: [transfer-requests]
+      summary: Create a transfer request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransferRequestInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferRequest"
+
+  /transfer-requests/{id}:
+    patch:
+      operationId: updateTransferRequest
+      tags: [transfer-requests]
+      summary: Approve or reject a transfer request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransferRequestUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferRequest"
+
   # Branches
   /branches:
     get:
@@ -1294,6 +1358,59 @@ components:
       properties:
         branchId:
           type: integer
+
+    TransferRequest:
+      type: object
+      required: [id, beneficiaryId, toBranchId, status, createdAt]
+      properties:
+        id:
+          type: integer
+        beneficiaryId:
+          type: integer
+        beneficiaryName:
+          type: ["string", "null"]
+        fileNumber:
+          type: ["string", "null"]
+        fromBranchId:
+          type: ["integer", "null"]
+        fromBranchName:
+          type: ["string", "null"]
+        toBranchId:
+          type: integer
+        toBranchName:
+          type: ["string", "null"]
+        requestedBy:
+          type: ["integer", "null"]
+        requestedByName:
+          type: ["string", "null"]
+        reason:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        createdAt:
+          type: string
+        resolvedAt:
+          type: ["string", "null"]
+
+    TransferRequestInput:
+      type: object
+      required: [beneficiaryId, toBranchId]
+      properties:
+        beneficiaryId:
+          type: integer
+        toBranchId:
+          type: integer
+        reason:
+          type: ["string", "null"]
+
+    TransferRequestUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [approved, rejected]
 
     Assistance:
       type: object

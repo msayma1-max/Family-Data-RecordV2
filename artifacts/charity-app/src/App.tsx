@@ -20,6 +20,7 @@ import AdminUsers from "@/pages/admin/users";
 import AdminComplaints from "@/pages/admin/complaints";
 import AdminAssistanceTypes from "@/pages/admin/assistance-types";
 import AdminReports from "@/pages/admin/reports";
+import AdminTransferRequests from "@/pages/admin/transfer-requests";
 
 import BranchDashboard from "@/pages/branch/dashboard";
 import BeneficiaryProfile from "@/pages/shared/beneficiary-profile";
@@ -77,6 +78,13 @@ function Router() {
         <ProtectedRoute allowedRoles={["admin"]}>
           <AdminLayout>
             <AdminAssistanceTypes />
+          </AdminLayout>
+        </ProtectedRoute>
+      </Route>
+      <Route path="/admin/transfer-requests">
+        <ProtectedRoute allowedRoles={["admin"]}>
+          <AdminLayout>
+            <AdminTransferRequests />
           </AdminLayout>
         </ProtectedRoute>
       </Route>

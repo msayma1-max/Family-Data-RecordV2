@@ -54,6 +54,7 @@ import type {
   ListNotesParams,
   ListPatientsParams,
   ListPaymentAccountsParams,
+  ListTransferRequestsParams,
   LoginInput,
   Note,
   NoteInput,
@@ -63,6 +64,9 @@ import type {
   PaymentAccountInput,
   SocialStat,
   TransferInput,
+  TransferRequest,
+  TransferRequestInput,
+  TransferRequestUpdate,
   User,
   UserInput,
   UserUpdate
@@ -974,6 +978,233 @@ export const useTransferBeneficiary = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getTransferBeneficiaryMutationOptions(options));
+    }
+
+export const getListTransferRequestsUrl = (params?: ListTransferRequestsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/transfer-requests?${stringifiedParams}` : `/api/transfer-requests`
+}
+
+/**
+ * @summary List transfer requests
+ */
+export const listTransferRequests = async (params?: ListTransferRequestsParams, options?: RequestInit): Promise<TransferRequest[]> => {
+
+  return customFetch<TransferRequest[]>(getListTransferRequestsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTransferRequestsQueryKey = (params?: ListTransferRequestsParams,) => {
+    return [
+    `/api/transfer-requests`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListTransferRequestsQueryOptions = <TData = Awaited<ReturnType<typeof listTransferRequests>>, TError = ErrorType<unknown>>(params?: ListTransferRequestsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listTransferRequests>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTransferRequestsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTransferRequests>>> = ({ signal }) => listTransferRequests(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTransferRequests>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListTransferRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof listTransferRequests>>>
+export type ListTransferRequestsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List transfer requests
+ */
+
+export function useListTransferRequests<TData = Awaited<ReturnType<typeof listTransferRequests>>, TError = ErrorType<unknown>>(
+ params?: ListTransferRequestsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listTransferRequests>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListTransferRequestsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateTransferRequestUrl = () => {
+
+
+
+
+  return `/api/transfer-requests`
+}
+
+/**
+ * @summary Create a transfer request
+ */
+export const createTransferRequest = async (transferRequestInput: TransferRequestInput, options?: RequestInit): Promise<TransferRequest> => {
+
+  return customFetch<TransferRequest>(getCreateTransferRequestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      transferRequestInput,)
+  }
+);}
+
+
+
+
+export const getCreateTransferRequestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTransferRequest>>, TError,{data: BodyType<TransferRequestInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createTransferRequest>>, TError,{data: BodyType<TransferRequestInput>}, TContext> => {
+
+const mutationKey = ['createTransferRequest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createTransferRequest>>, {data: BodyType<TransferRequestInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createTransferRequest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateTransferRequestMutationResult = NonNullable<Awaited<ReturnType<typeof createTransferRequest>>>
+    export type CreateTransferRequestMutationBody = BodyType<TransferRequestInput>
+    export type CreateTransferRequestMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create a transfer request
+ */
+export const useCreateTransferRequest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTransferRequest>>, TError,{data: BodyType<TransferRequestInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createTransferRequest>>,
+        TError,
+        {data: BodyType<TransferRequestInput>},
+        TContext
+      > => {
+      return useMutation(getCreateTransferRequestMutationOptions(options));
+    }
+
+export const getUpdateTransferRequestUrl = (id: number,) => {
+
+
+
+
+  return `/api/transfer-requests/${id}`
+}
+
+/**
+ * @summary Approve or reject a transfer request
+ */
+export const updateTransferRequest = async (id: number,
+    transferRequestUpdate: TransferRequestUpdate, options?: RequestInit): Promise<TransferRequest> => {
+
+  return customFetch<TransferRequest>(getUpdateTransferRequestUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      transferRequestUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateTransferRequestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTransferRequest>>, TError,{id: number;data: BodyType<TransferRequestUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateTransferRequest>>, TError,{id: number;data: BodyType<TransferRequestUpdate>}, TContext> => {
+
+const mutationKey = ['updateTransferRequest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateTransferRequest>>, {id: number;data: BodyType<TransferRequestUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateTransferRequest(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateTransferRequestMutationResult = NonNullable<Awaited<ReturnType<typeof updateTransferRequest>>>
+    export type UpdateTransferRequestMutationBody = BodyType<TransferRequestUpdate>
+    export type UpdateTransferRequestMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Approve or reject a transfer request
+ */
+export const useUpdateTransferRequest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTransferRequest>>, TError,{id: number;data: BodyType<TransferRequestUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateTransferRequest>>,
+        TError,
+        {id: number;data: BodyType<TransferRequestUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateTransferRequestMutationOptions(options));
     }
 
 export const getListBranchesUrl = () => {

@@ -4,5 +4,5 @@
 - [Drizzle array IN clause](drizzle-array-in-clause.md) — never raw `sql\`col = ANY(${jsArray})\`` (binds as `ANY(($1))`, 500s at runtime); use `inArray(col, arr)` with empty-array guards.
 - [Public registration sub-resources](public-registration-subresources.md) — public POST /beneficiaries accepts nested children/patients/injured/payment arrays + inserts them transactionally; granular sub-resource POSTs stay auth-only.
 - [Beneficiary enum validation](beneficiary-enum-validation.md) — gender/socialStatus/etc. are plain text cols with NO DB/Zod enum; bulk-write paths (import) must validate allowed values/dates/numbers themselves.
-- [Branch-scoping authz](branch-scoping-authz.md) — every staff endpoint on beneficiary-linked data must enforce `canAccessBranch` (admin=any, manager=own branch) → 403, not just requireAuth.
+- [Branch-scoping authz](branch-scoping-authz.md) — every staff endpoint on beneficiary-linked data must enforce `canAccessBranch` (admin=any, manager=own branch) → 403, not just requireAuth; non-admin with null branchId must be denied (403), never fall through to unfiltered list.
 - [National ID uniqueness](national-id-uniqueness.md) — one beneficiary per national_id across all portals/branches; both public portals share POST /beneficiaries; DB UNIQUE + pre-check + 23505-by-constraint-name + server-side trim.
