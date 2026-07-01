@@ -11,3 +11,4 @@ export * from "./injured";
 export * from "./payment_accounts";
 export * from "./sessions";
 export * from "./transfer_requests";
+export * from "./spouses";

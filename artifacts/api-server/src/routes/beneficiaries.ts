@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { db, beneficiariesTable, branchesTable, assistancesTable, childrenTable, patientsTable, injuredTable, paymentAccountsTable, complaintsTable, notesTable, transferRequestsTable } from "@workspace/db";
-import { eq, ne, ilike, or, count, desc, and, sql, inArray, exists, notExists, gte, isNull, isNotNull, type SQL } from "drizzle-orm";
+import { db, beneficiariesTable, branchesTable, assistancesTable, childrenTable, patientsTable, injuredTable, paymentAccountsTable, complaintsTable, notesTable, transferRequestsTable, spousesTable } from "@workspace/db";
+import { eq, ne, ilike, or, count, desc, and, sql, inArray, exists, notExists, gte, lte, isNull, isNotNull, type SQL } from "drizzle-orm";
 import { requireAuth, requireAdmin } from "../lib/auth";
 import {
   ListBeneficiariesQueryParams,
@@ -12,6 +12,9 @@ import {
   TransferBeneficiaryParams,
   TransferBeneficiaryBody,
   ExportBeneficiariesQueryParams,
+  ExportChildrenQueryParams,
+  ExportPatientsQueryParams,
+  ExportInjuredQueryParams,
   ImportBeneficiariesBody,
 } from "@workspace/api-zod";
 
@@ -35,7 +38,7 @@ function cleanStr(v: string | null | undefined): string | null {
 // offered by the registration form so imported data stays consistent with the
 // rest of the system (filters, reports, dropdowns).
 const ALLOWED_GENDER = ["ذكر", "أنثى"];
-const ALLOWED_SOCIAL_STATUS = ["متزوج", "أعزب فوق 40 عام", "مطلق", "أرملة"];
+const ALLOWED_SOCIAL_STATUS = ["متزوج", "متعدد الزوجات", "أعزب فوق 40 عام", "مطلق", "أرملة"];
 const ALLOWED_RESIDENCY = ["نازح", "مقيم"];
 const ALLOWED_HOUSING = ["ملك", "إيجار"];
 const ALLOWED_DAMAGE = ["ضرر كلي", "ضرر جزئي", "لا يوجد"];
@@ -46,6 +49,25 @@ function isValidDate(s: string): boolean {
   if (!DATE_RE.test(s)) return false;
   const d = new Date(s);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+// Builds inclusive createdAt range conditions from optional YYYY-MM-DD strings.
+// Returns "invalid" if either supplied value is malformed, otherwise an array
+// of SQL conditions (empty when neither bound is set).
+function buildCreatedAtRange(
+  dateFrom: string | null | undefined,
+  dateTo: string | null | undefined
+): SQL[] | "invalid" {
+  const range: SQL[] = [];
+  if (dateFrom) {
+    if (!isValidDate(dateFrom)) return "invalid";
+    range.push(gte(beneficiariesTable.createdAt, new Date(`${dateFrom}T00:00:00.000Z`)));
+  }
+  if (dateTo) {
+    if (!isValidDate(dateTo)) return "invalid";
+    range.push(lte(beneficiariesTable.createdAt, new Date(`${dateTo}T23:59:59.999Z`)));
+  }
+  return range;
 }
 
 // Validates the optional enum/date/number fields of an import row. Required-field
@@ -289,7 +311,7 @@ router.post("/beneficiaries", async (req, res): Promise<void> => {
     return;
   }
 
-  const { children, patients, injured, paymentAccounts, ...beneficiaryData } = parsed.data;
+  const { children, patients, injured, paymentAccounts, spouses, ...beneficiaryData } = parsed.data;
 
   // Bound nested arrays to prevent unauthenticated bulk-row amplification.
   const MAX_NESTED = 50;
@@ -300,6 +322,13 @@ router.post("/beneficiaries", async (req, res): Promise<void> => {
     (paymentAccounts?.length ?? 0) > MAX_NESTED
   ) {
     res.status(400).json({ error: "عدد السجلات المرفقة كبير جداً" });
+    return;
+  }
+
+  // A person may have at most 4 wives.
+  const MAX_SPOUSES = 4;
+  if ((spouses ?? []).filter((s) => s.name?.trim()).length > MAX_SPOUSES) {
+    res.status(400).json({ error: "لا يمكن تسجيل أكثر من أربع زوجات" });
     return;
   }
 
@@ -380,6 +409,13 @@ router.post("/beneficiaries", async (req, res): Promise<void> => {
         );
       }
 
+      const spouseRows = (spouses ?? []).filter((s) => s.name?.trim());
+      if (spouseRows.length > 0) {
+        await tx.insert(spousesTable).values(
+          spouseRows.map((s) => ({ ...s, beneficiaryId: created.id }))
+        );
+      }
+
       return created;
     });
   } catch (err) {
@@ -421,6 +457,8 @@ router.get("/beneficiaries/export", requireAuth, async (req, res): Promise<void>
     lastAidBefore,
     assistanceTypeMode,
     assistanceTypeId,
+    dateFrom,
+    dateTo,
   } = parsed.data;
   const user = (req as any).user;
 
@@ -452,6 +490,13 @@ router.get("/beneficiaries/export", requireAuth, async (req, res): Promise<void>
   if (status) conditions.push(eq(beneficiariesTable.status, status));
   if (socialStatus) conditions.push(eq(beneficiariesTable.socialStatus, socialStatus));
   if (residencyStatus) conditions.push(eq(beneficiariesTable.residencyStatus, residencyStatus));
+
+  const dateRange = buildCreatedAtRange(dateFrom, dateTo);
+  if (dateRange === "invalid") {
+    res.status(400).json({ error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" });
+    return;
+  }
+  conditions.push(...dateRange);
 
   // Correlated subquery over assistances for the current beneficiary row.
   const correlated = (extra?: SQL) =>
@@ -496,6 +541,157 @@ router.get("/beneficiaries/export", requireAuth, async (req, res): Promise<void>
 
   const data = await enrichBeneficiaries(rows);
   res.json(data);
+});
+
+// Resolves the effective branch filter for a sub-entity export. Branch managers
+// are locked to their own branch; admins may pass a CSV (empty/absent = all).
+// Returns null for "all branches", or a (possibly empty) list of branch IDs.
+function resolveExportBranchIds(user: any, branchIds: string | null | undefined): number[] | null {
+  if (user.role === "branch_manager") {
+    return user.branchId != null ? [user.branchId] : [];
+  }
+  if (branchIds != null && branchIds.trim() !== "") {
+    return branchIds
+      .split(",")
+      .map((s) => parseInt(s.trim(), 10))
+      .filter((n) => Number.isInteger(n));
+  }
+  return null;
+}
+
+// Shared where-clause builder for sub-entity exports (children/patients/injured).
+// Applies branch scoping + the beneficiary registration date range.
+function buildSubEntityWhere(
+  user: any,
+  branchIds: string | null | undefined,
+  dateFrom: string | null | undefined,
+  dateTo: string | null | undefined
+): { clause: SQL | undefined; empty: boolean } | "invalid" {
+  const conditions: SQL[] = [];
+  const branchFilterIds = resolveExportBranchIds(user, branchIds);
+  if (branchFilterIds !== null) {
+    if (branchFilterIds.length === 0) return { clause: undefined, empty: true };
+    conditions.push(inArray(beneficiariesTable.branchId, branchFilterIds));
+  }
+  const dateRange = buildCreatedAtRange(dateFrom, dateTo);
+  if (dateRange === "invalid") return "invalid";
+  conditions.push(...dateRange);
+  return { clause: conditions.length > 0 ? and(...conditions) : undefined, empty: false };
+}
+
+const beneficiaryContextColumns = {
+  fileNumber: beneficiariesTable.fileNumber,
+  beneficiaryName: beneficiariesTable.fullName,
+  beneficiaryNationalId: beneficiariesTable.nationalId,
+  beneficiaryPhone: beneficiariesTable.phone,
+  branchName: branchesTable.name,
+  currentNeighborhood: beneficiariesTable.currentNeighborhood,
+  registeredAt: beneficiariesTable.createdAt,
+} as const;
+
+// Export children with beneficiary context. Registered before "/beneficiaries/:id".
+router.get("/beneficiaries/export/children", requireAuth, async (req, res): Promise<void> => {
+  const parsed = ExportChildrenQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { branchIds, dateFrom, dateTo } = parsed.data;
+  const where = buildSubEntityWhere((req as any).user, branchIds, dateFrom, dateTo);
+  if (where === "invalid") {
+    res.status(400).json({ error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" });
+    return;
+  }
+  if (where.empty) {
+    res.json([]);
+    return;
+  }
+  const rows = await db
+    .select({
+      ...beneficiaryContextColumns,
+      name: childrenTable.name,
+      nationalId: childrenTable.nationalId,
+      dateOfBirth: childrenTable.dateOfBirth,
+      guardianName: childrenTable.guardianName,
+      guardianNationalId: childrenTable.guardianNationalId,
+      guardianPhone: childrenTable.guardianPhone,
+    })
+    .from(childrenTable)
+    .innerJoin(beneficiariesTable, eq(childrenTable.beneficiaryId, beneficiariesTable.id))
+    .leftJoin(branchesTable, eq(beneficiariesTable.branchId, branchesTable.id))
+    .where(where.clause)
+    .orderBy(desc(beneficiariesTable.createdAt));
+  res.json(rows.map((r) => ({ ...r, registeredAt: r.registeredAt?.toISOString() ?? null })));
+});
+
+// Export patients with beneficiary context. Registered before "/beneficiaries/:id".
+router.get("/beneficiaries/export/patients", requireAuth, async (req, res): Promise<void> => {
+  const parsed = ExportPatientsQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { branchIds, dateFrom, dateTo } = parsed.data;
+  const where = buildSubEntityWhere((req as any).user, branchIds, dateFrom, dateTo);
+  if (where === "invalid") {
+    res.status(400).json({ error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" });
+    return;
+  }
+  if (where.empty) {
+    res.json([]);
+    return;
+  }
+  const rows = await db
+    .select({
+      ...beneficiaryContextColumns,
+      name: patientsTable.name,
+      nationalId: patientsTable.nationalId,
+      phone: patientsTable.phone,
+      condition: patientsTable.condition,
+      needs: patientsTable.needs,
+    })
+    .from(patientsTable)
+    .innerJoin(beneficiariesTable, eq(patientsTable.beneficiaryId, beneficiariesTable.id))
+    .leftJoin(branchesTable, eq(beneficiariesTable.branchId, branchesTable.id))
+    .where(where.clause)
+    .orderBy(desc(beneficiariesTable.createdAt));
+  res.json(rows.map((r) => ({ ...r, registeredAt: r.registeredAt?.toISOString() ?? null })));
+});
+
+// Export injured with beneficiary context. Registered before "/beneficiaries/:id".
+router.get("/beneficiaries/export/injured", requireAuth, async (req, res): Promise<void> => {
+  const parsed = ExportInjuredQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { branchIds, dateFrom, dateTo } = parsed.data;
+  const where = buildSubEntityWhere((req as any).user, branchIds, dateFrom, dateTo);
+  if (where === "invalid") {
+    res.status(400).json({ error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" });
+    return;
+  }
+  if (where.empty) {
+    res.json([]);
+    return;
+  }
+  const rows = await db
+    .select({
+      ...beneficiaryContextColumns,
+      name: injuredTable.name,
+      nationalId: injuredTable.nationalId,
+      phone: injuredTable.phone,
+      injuryDate: injuredTable.injuryDate,
+      injuryType: injuredTable.injuryType,
+      injuryDetail: injuredTable.injuryDetail,
+      injuryDetailOther: injuredTable.injuryDetailOther,
+    })
+    .from(injuredTable)
+    .innerJoin(beneficiariesTable, eq(injuredTable.beneficiaryId, beneficiariesTable.id))
+    .leftJoin(branchesTable, eq(beneficiariesTable.branchId, branchesTable.id))
+    .where(where.clause)
+    .orderBy(desc(beneficiariesTable.createdAt));
+  res.json(rows.map((r) => ({ ...r, registeredAt: r.registeredAt?.toISOString() ?? null })));
 });
 
 // Bulk import beneficiaries from an uploaded file (parsed client-side to JSON).
@@ -759,6 +955,7 @@ router.delete("/beneficiaries/:id", requireAuth, async (req, res): Promise<void>
     await tx.delete(patientsTable).where(eq(patientsTable.beneficiaryId, id));
     await tx.delete(injuredTable).where(eq(injuredTable.beneficiaryId, id));
     await tx.delete(paymentAccountsTable).where(eq(paymentAccountsTable.beneficiaryId, id));
+    await tx.delete(spousesTable).where(eq(spousesTable.beneficiaryId, id));
     await tx.delete(beneficiariesTable).where(eq(beneficiariesTable.id, id));
   });
 

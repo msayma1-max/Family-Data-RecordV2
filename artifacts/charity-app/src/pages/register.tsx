@@ -14,6 +14,7 @@ import { NEIGHBORHOODS, SHELTERS_BY_NEIGHBORHOOD } from "@/lib/locations";
 const INJURY_SEVERITIES = ["طفيفة", "متوسطة", "خطيرة"];
 const INJURY_DETAILS = ["بتر", "شلل", "فقد أطراف", "فقد العين", "كلاهما", "أخرى"];
 
+type Spouse = { name: string; nationalId: string; dateOfBirth: string; phone: string };
 type Child = { name: string; nationalId: string; dateOfBirth: string; guardianName: string; guardianNationalId: string; guardianPhone: string };
 type Patient = { name: string; nationalId: string; phone: string; condition: string; needs: string };
 type Injured = { name: string; nationalId: string; phone: string; injuryDate: string; injuryType: string; injuryDetail: string; injuryDetailOther: string };
@@ -53,16 +54,21 @@ export default function Register({ mode = "neighborhood" }: { mode?: "neighborho
   const isShelter = mode === "shelter";
   const shelterOptions = selectedBranchId ? (SHELTERS_BY_NEIGHBORHOOD[Number(selectedBranchId)] || []) : [];
 
+  const [spouses, setSpouses] = useState<Spouse[]>([]);
   const [children, setChildren] = useState<Child[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [injured, setInjured] = useState<Injured[]>([]);
   const [paymentAccounts, setPaymentAccounts] = useState<PaymentAcct[]>([]);
 
+  const MAX_SPOUSES = 4;
+  const emptySpouse = (): Spouse => ({ name: "", nationalId: "", dateOfBirth: "", phone: "" });
   const emptyChild = (): Child => ({ name: "", nationalId: "", dateOfBirth: "", guardianName: "", guardianNationalId: "", guardianPhone: "" });
   const emptyPatient = (): Patient => ({ name: "", nationalId: "", phone: "", condition: "", needs: "" });
   const emptyInjured = (): Injured => ({ name: "", nationalId: "", phone: "", injuryDate: "", injuryType: "", injuryDetail: "", injuryDetailOther: "" });
   const emptyPaymentAccount = (): PaymentAcct => ({ accountType: "bank", bankIdentifierType: "mobile", accountValue: "" });
 
+  const updateSpouse = (i: number, field: keyof Spouse, value: string) =>
+    setSpouses(prev => prev.map((s, idx) => idx === i ? { ...s, [field]: value } : s));
   const updateChild = (i: number, field: keyof Child, value: string) =>
     setChildren(prev => prev.map((c, idx) => idx === i ? { ...c, [field]: value } : c));
   const updatePatient = (i: number, field: keyof Patient, value: string) =>
@@ -94,6 +100,7 @@ export default function Register({ mode = "neighborhood" }: { mode?: "neighborho
     if (data.familyMembersCount) data.familyMembersCount = Number(data.familyMembersCount);
     else data.familyMembersCount = 1;
 
+    data.spouses = spouses.filter(s => s.name.trim());
     data.children = children.filter(c => c.name.trim());
     data.patients = patients.filter(p => p.name.trim());
     data.injured = injured
@@ -205,6 +212,7 @@ export default function Register({ mode = "neighborhood" }: { mode?: "neighborho
                       <SelectTrigger><SelectValue placeholder="اختر الحالة" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="متزوج">متزوج</SelectItem>
+                        <SelectItem value="متعدد الزوجات">متعدد الزوجات</SelectItem>
                         <SelectItem value="أعزب فوق 40 عام">أعزب فوق 40 عام</SelectItem>
                         <SelectItem value="مطلق">مطلق</SelectItem>
                         <SelectItem value="أرملة">أرملة</SelectItem>
@@ -297,28 +305,55 @@ export default function Register({ mode = "neighborhood" }: { mode?: "neighborho
                 </div>
               </section>
 
-              {/* القسم الثالث: بيانات الزوجة */}
+              {/* القسم الثالث: بيانات الزوجات */}
               <section className="space-y-4">
-                <h3 className="text-lg font-semibold border-b pb-2">بيانات الزوجة</h3>
-                <p className="text-sm text-gray-500">يُعبَّأ هذا القسم في حال وجود زوجة</p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="spouseName">اسم الزوجة الرباعي</Label>
-                    <Input id="spouseName" name="spouseName" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="spouseNationalId">رقم هوية الزوجة</Label>
-                    <Input id="spouseNationalId" name="spouseNationalId" dir="ltr" className="text-right" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="spouseDateOfBirth">تاريخ ميلاد الزوجة</Label>
-                    <Input id="spouseDateOfBirth" name="spouseDateOfBirth" type="date" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="spousePhone">جوال الزوجة</Label>
-                    <Input id="spousePhone" name="spousePhone" dir="ltr" className="text-right" placeholder="05xxxxxxxx" />
-                  </div>
+                <div className="flex items-center justify-between border-b pb-2">
+                  <h3 className="text-lg font-semibold">بيانات الزوجات</h3>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={spouses.length >= MAX_SPOUSES}
+                    onClick={() => setSpouses(prev => prev.length < MAX_SPOUSES ? [...prev, emptySpouse()] : prev)}
+                  >
+                    <Plus className="h-4 w-4 ml-1" />
+                    إضافة زوجة
+                  </Button>
                 </div>
+                <p className="text-sm text-gray-500">يُعبَّأ هذا القسم في حال وجود زوجة (حتى أربع زوجات كحد أقصى)</p>
+                {spouses.length === 0 && (
+                  <p className="text-sm text-gray-400 text-center py-2">لا توجد زوجات مضافات بعد</p>
+                )}
+                {spouses.map((spouse, i) => (
+                  <div key={i} className="border rounded-lg p-4 space-y-3 bg-gray-50 relative">
+                    <button
+                      type="button"
+                      className="absolute top-3 left-3 text-gray-400 hover:text-red-500 transition-colors"
+                      onClick={() => setSpouses(prev => prev.filter((_, idx) => idx !== i))}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                    <p className="font-medium text-sm text-gray-600">الزوجة {i + 1}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label>اسم الزوجة الرباعي <span className="text-red-500">*</span></Label>
+                        <Input value={spouse.name} onChange={e => updateSpouse(i, "name", e.target.value)} placeholder="الاسم الرباعي" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>رقم هوية الزوجة</Label>
+                        <Input value={spouse.nationalId} onChange={e => updateSpouse(i, "nationalId", e.target.value)} dir="ltr" className="text-right" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>تاريخ ميلاد الزوجة</Label>
+                        <Input type="date" value={spouse.dateOfBirth} onChange={e => updateSpouse(i, "dateOfBirth", e.target.value)} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>جوال الزوجة</Label>
+                        <Input value={spouse.phone} onChange={e => updateSpouse(i, "phone", e.target.value)} dir="ltr" className="text-right" placeholder="05xxxxxxxx" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </section>
 
               {/* القسم الرابع: الأطفال دون 15 سنة */}

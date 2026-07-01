@@ -218,6 +218,16 @@ export interface PaymentAccountRegistration {
   accountValue: string;
 }
 
+export interface SpouseRegistration {
+  name: string;
+  /** @nullable */
+  nationalId?: string | null;
+  /** @nullable */
+  dateOfBirth?: string | null;
+  /** @nullable */
+  phone?: string | null;
+}
+
 export interface BeneficiaryInput {
   fullName: string;
   nationalId: string;
@@ -259,6 +269,7 @@ export interface BeneficiaryInput {
   patients?: PatientRegistration[];
   injured?: InjuredRegistration[];
   paymentAccounts?: PaymentAccountRegistration[];
+  spouses?: SpouseRegistration[];
 }
 
 export interface BeneficiaryUpdate {
@@ -670,6 +681,114 @@ export interface InjuredInput {
   injuryDetailOther?: string | null;
 }
 
+export interface Spouse {
+  id: number;
+  beneficiaryId: number;
+  name: string;
+  /** @nullable */
+  nationalId?: string | null;
+  /** @nullable */
+  dateOfBirth?: string | null;
+  /** @nullable */
+  phone?: string | null;
+  createdAt: string;
+}
+
+export interface SpouseInput {
+  beneficiaryId: number;
+  name: string;
+  /** @nullable */
+  nationalId?: string | null;
+  /** @nullable */
+  dateOfBirth?: string | null;
+  /** @nullable */
+  phone?: string | null;
+}
+
+export interface ChildExportRow {
+  /** @nullable */
+  fileNumber?: string | null;
+  /** @nullable */
+  beneficiaryName?: string | null;
+  /** @nullable */
+  beneficiaryNationalId?: string | null;
+  /** @nullable */
+  beneficiaryPhone?: string | null;
+  /** @nullable */
+  branchName?: string | null;
+  /** @nullable */
+  currentNeighborhood?: string | null;
+  /** @nullable */
+  registeredAt?: string | null;
+  name: string;
+  /** @nullable */
+  nationalId?: string | null;
+  /** @nullable */
+  dateOfBirth?: string | null;
+  /** @nullable */
+  guardianName?: string | null;
+  /** @nullable */
+  guardianNationalId?: string | null;
+  /** @nullable */
+  guardianPhone?: string | null;
+}
+
+export interface PatientExportRow {
+  /** @nullable */
+  fileNumber?: string | null;
+  /** @nullable */
+  beneficiaryName?: string | null;
+  /** @nullable */
+  beneficiaryNationalId?: string | null;
+  /** @nullable */
+  beneficiaryPhone?: string | null;
+  /** @nullable */
+  branchName?: string | null;
+  /** @nullable */
+  currentNeighborhood?: string | null;
+  /** @nullable */
+  registeredAt?: string | null;
+  name: string;
+  /** @nullable */
+  nationalId?: string | null;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  condition?: string | null;
+  /** @nullable */
+  needs?: string | null;
+}
+
+export interface InjuredExportRow {
+  /** @nullable */
+  fileNumber?: string | null;
+  /** @nullable */
+  beneficiaryName?: string | null;
+  /** @nullable */
+  beneficiaryNationalId?: string | null;
+  /** @nullable */
+  beneficiaryPhone?: string | null;
+  /** @nullable */
+  branchName?: string | null;
+  /** @nullable */
+  currentNeighborhood?: string | null;
+  /** @nullable */
+  registeredAt?: string | null;
+  name: string;
+  /** @nullable */
+  nationalId?: string | null;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  injuryDate?: string | null;
+  /** @nullable */
+  injuryType?: string | null;
+  /** @nullable */
+  injuryDetail?: string | null;
+  /** @nullable */
+  injuryDetailOther?: string | null;
+}
+
 export interface DashboardStats {
   totalBeneficiaries: number;
   totalBranches: number;
@@ -772,6 +891,70 @@ assistanceTypeMode?: string | null;
  * @nullable
  */
 assistanceTypeId?: number | null;
+/**
+ * YYYY-MM-DD — filter by registration date (createdAt) from this day (inclusive)
+ * @nullable
+ */
+dateFrom?: string | null;
+/**
+ * YYYY-MM-DD — filter by registration date (createdAt) up to this day (inclusive)
+ * @nullable
+ */
+dateTo?: string | null;
+};
+
+export type ExportChildrenParams = {
+/**
+ * Comma-separated branch IDs (admin only; ignored for branch managers)
+ * @nullable
+ */
+branchIds?: string | null;
+/**
+ * YYYY-MM-DD — filter by beneficiary registration date (inclusive)
+ * @nullable
+ */
+dateFrom?: string | null;
+/**
+ * YYYY-MM-DD — filter by beneficiary registration date (inclusive)
+ * @nullable
+ */
+dateTo?: string | null;
+};
+
+export type ExportPatientsParams = {
+/**
+ * Comma-separated branch IDs (admin only; ignored for branch managers)
+ * @nullable
+ */
+branchIds?: string | null;
+/**
+ * YYYY-MM-DD — filter by beneficiary registration date (inclusive)
+ * @nullable
+ */
+dateFrom?: string | null;
+/**
+ * YYYY-MM-DD — filter by beneficiary registration date (inclusive)
+ * @nullable
+ */
+dateTo?: string | null;
+};
+
+export type ExportInjuredParams = {
+/**
+ * Comma-separated branch IDs (admin only; ignored for branch managers)
+ * @nullable
+ */
+branchIds?: string | null;
+/**
+ * YYYY-MM-DD — filter by beneficiary registration date (inclusive)
+ * @nullable
+ */
+dateFrom?: string | null;
+/**
+ * YYYY-MM-DD — filter by beneficiary registration date (inclusive)
+ * @nullable
+ */
+dateTo?: string | null;
 };
 
 export type ListTransferRequestsParams = {
@@ -808,6 +991,10 @@ beneficiaryId: number;
 };
 
 export type ListChildrenParams = {
+beneficiaryId: number;
+};
+
+export type ListSpousesParams = {
 beneficiaryId: number;
 };
 

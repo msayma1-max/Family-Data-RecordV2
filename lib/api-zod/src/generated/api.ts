@@ -153,6 +153,12 @@ export const CreateBeneficiaryBody = zod.object({
   "accountType": zod.enum(['bank', 'paypal', 'jawwal_pay']),
   "bankIdentifierType": zod.union([zod.literal('mobile'),zod.literal('iban'),zod.literal(null)]).nullish(),
   "accountValue": zod.string()
+})).optional(),
+  "spouses": zod.array(zod.object({
+  "name": zod.string(),
+  "nationalId": zod.string().nullish(),
+  "dateOfBirth": zod.string().nullish(),
+  "phone": zod.string().nullish()
 })).optional()
 })
 
@@ -168,7 +174,9 @@ export const ExportBeneficiariesQueryParams = zod.object({
   "aidCondition": zod.coerce.string().nullish().describe('all | never_received | received | last_before'),
   "lastAidBefore": zod.coerce.string().nullish().describe('YYYY-MM-DD (required when aidCondition=last_before)'),
   "assistanceTypeMode": zod.coerce.string().nullish().describe('all | received_type | not_received_type'),
-  "assistanceTypeId": zod.coerce.number().nullish()
+  "assistanceTypeId": zod.coerce.number().nullish(),
+  "dateFrom": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by registration date (createdAt) from this day (inclusive)'),
+  "dateTo": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by registration date (createdAt) up to this day (inclusive)')
 })
 
 export const ExportBeneficiariesResponseItem = zod.object({
@@ -201,6 +209,87 @@ export const ExportBeneficiariesResponseItem = zod.object({
   "createdAt": zod.string()
 })
 export const ExportBeneficiariesResponse = zod.array(ExportBeneficiariesResponseItem)
+
+
+/**
+ * @summary Export children with beneficiary context (no pagination)
+ */
+export const ExportChildrenQueryParams = zod.object({
+  "branchIds": zod.coerce.string().nullish().describe('Comma-separated branch IDs (admin only; ignored for branch managers)'),
+  "dateFrom": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)'),
+  "dateTo": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)')
+})
+
+export const ExportChildrenResponseItem = zod.object({
+  "fileNumber": zod.string().nullish(),
+  "beneficiaryName": zod.string().nullish(),
+  "beneficiaryNationalId": zod.string().nullish(),
+  "beneficiaryPhone": zod.string().nullish(),
+  "branchName": zod.string().nullish(),
+  "currentNeighborhood": zod.string().nullish(),
+  "registeredAt": zod.string().nullish(),
+  "name": zod.string(),
+  "nationalId": zod.string().nullish(),
+  "dateOfBirth": zod.string().nullish(),
+  "guardianName": zod.string().nullish(),
+  "guardianNationalId": zod.string().nullish(),
+  "guardianPhone": zod.string().nullish()
+})
+export const ExportChildrenResponse = zod.array(ExportChildrenResponseItem)
+
+
+/**
+ * @summary Export patients with beneficiary context (no pagination)
+ */
+export const ExportPatientsQueryParams = zod.object({
+  "branchIds": zod.coerce.string().nullish().describe('Comma-separated branch IDs (admin only; ignored for branch managers)'),
+  "dateFrom": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)'),
+  "dateTo": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)')
+})
+
+export const ExportPatientsResponseItem = zod.object({
+  "fileNumber": zod.string().nullish(),
+  "beneficiaryName": zod.string().nullish(),
+  "beneficiaryNationalId": zod.string().nullish(),
+  "beneficiaryPhone": zod.string().nullish(),
+  "branchName": zod.string().nullish(),
+  "currentNeighborhood": zod.string().nullish(),
+  "registeredAt": zod.string().nullish(),
+  "name": zod.string(),
+  "nationalId": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "condition": zod.string().nullish(),
+  "needs": zod.string().nullish()
+})
+export const ExportPatientsResponse = zod.array(ExportPatientsResponseItem)
+
+
+/**
+ * @summary Export injured with beneficiary context (no pagination)
+ */
+export const ExportInjuredQueryParams = zod.object({
+  "branchIds": zod.coerce.string().nullish().describe('Comma-separated branch IDs (admin only; ignored for branch managers)'),
+  "dateFrom": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)'),
+  "dateTo": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)')
+})
+
+export const ExportInjuredResponseItem = zod.object({
+  "fileNumber": zod.string().nullish(),
+  "beneficiaryName": zod.string().nullish(),
+  "beneficiaryNationalId": zod.string().nullish(),
+  "beneficiaryPhone": zod.string().nullish(),
+  "branchName": zod.string().nullish(),
+  "currentNeighborhood": zod.string().nullish(),
+  "registeredAt": zod.string().nullish(),
+  "name": zod.string(),
+  "nationalId": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "injuryDate": zod.string().nullish(),
+  "injuryType": zod.string().nullish(),
+  "injuryDetail": zod.string().nullish(),
+  "injuryDetailOther": zod.string().nullish()
+})
+export const ExportInjuredResponse = zod.array(ExportInjuredResponseItem)
 
 
 /**
@@ -747,6 +836,45 @@ export const CreateChildBody = zod.object({
  * @summary Delete child
  */
 export const DeleteChildParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
+ * @summary List spouses for a beneficiary
+ */
+export const ListSpousesQueryParams = zod.object({
+  "beneficiaryId": zod.coerce.number()
+})
+
+export const ListSpousesResponseItem = zod.object({
+  "id": zod.number(),
+  "beneficiaryId": zod.number(),
+  "name": zod.string(),
+  "nationalId": zod.string().nullish(),
+  "dateOfBirth": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListSpousesResponse = zod.array(ListSpousesResponseItem)
+
+
+/**
+ * @summary Add spouse (max 4 per beneficiary)
+ */
+export const CreateSpouseBody = zod.object({
+  "beneficiaryId": zod.number(),
+  "name": zod.string(),
+  "nationalId": zod.string().nullish(),
+  "dateOfBirth": zod.string().nullish(),
+  "phone": zod.string().nullish()
+})
+
+
+/**
+ * @summary Delete spouse
+ */
+export const DeleteSpouseParams = zod.object({
   "id": zod.coerce.number()
 })
 

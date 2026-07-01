@@ -189,6 +189,16 @@ paths:
           in: query
           schema:
             type: ["integer", "null"]
+        - name: dateFrom
+          in: query
+          description: YYYY-MM-DD — filter by registration date (createdAt) from this day (inclusive)
+          schema:
+            type: ["string", "null"]
+        - name: dateTo
+          in: query
+          description: YYYY-MM-DD — filter by registration date (createdAt) up to this day (inclusive)
+          schema:
+            type: ["string", "null"]
       responses:
         "200":
           description: Filtered beneficiaries
@@ -198,6 +208,99 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Beneficiary"
+
+  /beneficiaries/export/children:
+    get:
+      operationId: exportChildren
+      tags: [beneficiaries]
+      summary: Export children with beneficiary context (no pagination)
+      parameters:
+        - name: branchIds
+          in: query
+          description: Comma-separated branch IDs (admin only; ignored for branch managers)
+          schema:
+            type: ["string", "null"]
+        - name: dateFrom
+          in: query
+          description: YYYY-MM-DD — filter by beneficiary registration date (inclusive)
+          schema:
+            type: ["string", "null"]
+        - name: dateTo
+          in: query
+          description: YYYY-MM-DD — filter by beneficiary registration date (inclusive)
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: Children rows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChildExportRow"
+
+  /beneficiaries/export/patients:
+    get:
+      operationId: exportPatients
+      tags: [beneficiaries]
+      summary: Export patients with beneficiary context (no pagination)
+      parameters:
+        - name: branchIds
+          in: query
+          description: Comma-separated branch IDs (admin only; ignored for branch managers)
+          schema:
+            type: ["string", "null"]
+        - name: dateFrom
+          in: query
+          description: YYYY-MM-DD — filter by beneficiary registration date (inclusive)
+          schema:
+            type: ["string", "null"]
+        - name: dateTo
+          in: query
+          description: YYYY-MM-DD — filter by beneficiary registration date (inclusive)
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: Patients rows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PatientExportRow"
+
+  /beneficiaries/export/injured:
+    get:
+      operationId: exportInjured
+      tags: [beneficiaries]
+      summary: Export injured with beneficiary context (no pagination)
+      parameters:
+        - name: branchIds
+          in: query
+          description: Comma-separated branch IDs (admin only; ignored for branch managers)
+          schema:
+            type: ["string", "null"]
+        - name: dateFrom
+          in: query
+          description: YYYY-MM-DD — filter by beneficiary registration date (inclusive)
+          schema:
+            type: ["string", "null"]
+        - name: dateTo
+          in: query
+          description: YYYY-MM-DD — filter by beneficiary registration date (inclusive)
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: Injured rows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InjuredExportRow"
 
   /beneficiaries/import:
     post:
@@ -768,6 +871,61 @@ paths:
         "204":
           description: Deleted
 
+  # Spouses (wives)
+  /spouses:
+    get:
+      operationId: listSpouses
+      tags: [spouses]
+      summary: List spouses for a beneficiary
+      parameters:
+        - name: beneficiaryId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of spouses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Spouse"
+
+    post:
+      operationId: createSpouse
+      tags: [spouses]
+      summary: Add spouse (max 4 per beneficiary)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpouseInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Spouse"
+
+  /spouses/{id}:
+    delete:
+      operationId: deleteSpouse
+      tags: [spouses]
+      summary: Delete spouse
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
   # Payment Accounts
   /payment-accounts:
     get:
@@ -1218,6 +1376,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PaymentAccountRegistration"
+        spouses:
+          type: array
+          items:
+            $ref: "#/components/schemas/SpouseRegistration"
 
     BeneficiaryUpdate:
       type: object
@@ -1760,6 +1922,146 @@ components:
           enum: [mobile, iban, null]
         accountValue:
           type: string
+
+    SpouseRegistration:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        dateOfBirth:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+
+    Spouse:
+      type: object
+      required: [id, beneficiaryId, name, createdAt]
+      properties:
+        id:
+          type: integer
+        beneficiaryId:
+          type: integer
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        dateOfBirth:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    SpouseInput:
+      type: object
+      required: [beneficiaryId, name]
+      properties:
+        beneficiaryId:
+          type: integer
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        dateOfBirth:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+
+    ChildExportRow:
+      type: object
+      required: [name]
+      properties:
+        fileNumber:
+          type: ["string", "null"]
+        beneficiaryName:
+          type: ["string", "null"]
+        beneficiaryNationalId:
+          type: ["string", "null"]
+        beneficiaryPhone:
+          type: ["string", "null"]
+        branchName:
+          type: ["string", "null"]
+        currentNeighborhood:
+          type: ["string", "null"]
+        registeredAt:
+          type: ["string", "null"]
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        dateOfBirth:
+          type: ["string", "null"]
+        guardianName:
+          type: ["string", "null"]
+        guardianNationalId:
+          type: ["string", "null"]
+        guardianPhone:
+          type: ["string", "null"]
+
+    PatientExportRow:
+      type: object
+      required: [name]
+      properties:
+        fileNumber:
+          type: ["string", "null"]
+        beneficiaryName:
+          type: ["string", "null"]
+        beneficiaryNationalId:
+          type: ["string", "null"]
+        beneficiaryPhone:
+          type: ["string", "null"]
+        branchName:
+          type: ["string", "null"]
+        currentNeighborhood:
+          type: ["string", "null"]
+        registeredAt:
+          type: ["string", "null"]
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        condition:
+          type: ["string", "null"]
+        needs:
+          type: ["string", "null"]
+
+    InjuredExportRow:
+      type: object
+      required: [name]
+      properties:
+        fileNumber:
+          type: ["string", "null"]
+        beneficiaryName:
+          type: ["string", "null"]
+        beneficiaryNationalId:
+          type: ["string", "null"]
+        beneficiaryPhone:
+          type: ["string", "null"]
+        branchName:
+          type: ["string", "null"]
+        currentNeighborhood:
+          type: ["string", "null"]
+        registeredAt:
+          type: ["string", "null"]
+        name:
+          type: string
+        nationalId:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        injuryDate:
+          type: ["string", "null"]
+        injuryType:
+          type: ["string", "null"]
+        injuryDetail:
+          type: ["string", "null"]
+        injuryDetailOther:
+          type: ["string", "null"]
 
     DashboardStats:
       type: object

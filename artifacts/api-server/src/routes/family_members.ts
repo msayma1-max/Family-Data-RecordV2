@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { db, childrenTable, patientsTable, injuredTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { db, childrenTable, patientsTable, injuredTable, spousesTable, beneficiariesTable } from "@workspace/db";
+import { eq, count } from "drizzle-orm";
 import { requireAuth } from "../lib/auth";
 import {
   ListChildrenQueryParams,
@@ -12,6 +12,9 @@ import {
   ListInjuredQueryParams,
   CreateInjuredBody,
   DeleteInjuredParams,
+  ListSpousesQueryParams,
+  CreateSpouseBody,
+  DeleteSpouseParams,
 } from "@workspace/api-zod";
 
 const router = Router();
@@ -190,6 +193,115 @@ router.delete("/injured/:id", requireAuth, async (req, res): Promise<void> => {
     return;
   }
   await db.delete(injuredTable).where(eq(injuredTable.id, params.data.id));
+  res.sendStatus(204);
+});
+
+// Spouses (wives) — max 4 per beneficiary
+const MAX_SPOUSES = 4;
+
+// Returns true if the user may access the given beneficiary (admin => any,
+// branch manager => only their own branch). Returns false when the beneficiary
+// does not exist or is out of the manager's scope.
+async function canAccessBeneficiary(user: any, beneficiaryId: number): Promise<boolean> {
+  const [beneficiary] = await db
+    .select({ branchId: beneficiariesTable.branchId })
+    .from(beneficiariesTable)
+    .where(eq(beneficiariesTable.id, beneficiaryId))
+    .limit(1);
+  if (!beneficiary) return false;
+  if (user?.role === "admin") return true;
+  return beneficiary.branchId != null && beneficiary.branchId === user?.branchId;
+}
+
+router.get("/spouses", requireAuth, async (req, res): Promise<void> => {
+  const parsed = ListSpousesQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const user = (req as any).user;
+  if (!(await canAccessBeneficiary(user, parsed.data.beneficiaryId))) {
+    res.status(403).json({ error: "صلاحيات غير كافية" });
+    return;
+  }
+
+  const rows = await db
+    .select()
+    .from(spousesTable)
+    .where(eq(spousesTable.beneficiaryId, parsed.data.beneficiaryId));
+
+  res.json(
+    rows.map((r) => ({
+      id: r.id,
+      beneficiaryId: r.beneficiaryId,
+      name: r.name,
+      nationalId: r.nationalId,
+      dateOfBirth: r.dateOfBirth,
+      phone: r.phone,
+      createdAt: r.createdAt.toISOString(),
+    }))
+  );
+});
+
+router.post("/spouses", requireAuth, async (req, res): Promise<void> => {
+  const parsed = CreateSpouseBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const user = (req as any).user;
+  if (!(await canAccessBeneficiary(user, parsed.data.beneficiaryId))) {
+    res.status(403).json({ error: "صلاحيات غير كافية" });
+    return;
+  }
+
+  const [{ value: existing }] = await db
+    .select({ value: count() })
+    .from(spousesTable)
+    .where(eq(spousesTable.beneficiaryId, parsed.data.beneficiaryId));
+
+  if (existing >= MAX_SPOUSES) {
+    res.status(400).json({ error: "لا يمكن تسجيل أكثر من أربع زوجات" });
+    return;
+  }
+
+  const [spouse] = await db.insert(spousesTable).values(parsed.data).returning();
+  res.status(201).json({
+    id: spouse.id,
+    beneficiaryId: spouse.beneficiaryId,
+    name: spouse.name,
+    nationalId: spouse.nationalId,
+    dateOfBirth: spouse.dateOfBirth,
+    phone: spouse.phone,
+    createdAt: spouse.createdAt.toISOString(),
+  });
+});
+
+router.delete("/spouses/:id", requireAuth, async (req, res): Promise<void> => {
+  const params = DeleteSpouseParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const user = (req as any).user;
+  const [spouse] = await db
+    .select({ beneficiaryId: spousesTable.beneficiaryId })
+    .from(spousesTable)
+    .where(eq(spousesTable.id, params.data.id))
+    .limit(1);
+  if (!spouse) {
+    res.sendStatus(204);
+    return;
+  }
+  if (!(await canAccessBeneficiary(user, spouse.beneficiaryId))) {
+    res.status(403).json({ error: "صلاحيات غير كافية" });
+    return;
+  }
+
+  await db.delete(spousesTable).where(eq(spousesTable.id, params.data.id));
   res.sendStatus(204);
 });
 

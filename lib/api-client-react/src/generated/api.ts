@@ -37,14 +37,19 @@ import type {
   BranchStat,
   BranchUpdate,
   Child,
+  ChildExportRow,
   ChildInput,
   Complaint,
   ComplaintInput,
   ComplaintUpdate,
   DashboardStats,
   ExportBeneficiariesParams,
+  ExportChildrenParams,
+  ExportInjuredParams,
+  ExportPatientsParams,
   HealthStatus,
   Injured,
+  InjuredExportRow,
   InjuredInput,
   ListAssistancesParams,
   ListBeneficiariesParams,
@@ -54,15 +59,19 @@ import type {
   ListNotesParams,
   ListPatientsParams,
   ListPaymentAccountsParams,
+  ListSpousesParams,
   ListTransferRequestsParams,
   LoginInput,
   Note,
   NoteInput,
   Patient,
+  PatientExportRow,
   PatientInput,
   PaymentAccount,
   PaymentAccountInput,
   SocialStat,
+  Spouse,
+  SpouseInput,
   TransferInput,
   TransferRequest,
   TransferRequestInput,
@@ -606,6 +615,258 @@ export function useExportBeneficiaries<TData = Awaited<ReturnType<typeof exportB
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getExportBeneficiariesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getExportChildrenUrl = (params?: ExportChildrenParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/beneficiaries/export/children?${stringifiedParams}` : `/api/beneficiaries/export/children`
+}
+
+/**
+ * @summary Export children with beneficiary context (no pagination)
+ */
+export const exportChildren = async (params?: ExportChildrenParams, options?: RequestInit): Promise<ChildExportRow[]> => {
+
+  return customFetch<ChildExportRow[]>(getExportChildrenUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportChildrenQueryKey = (params?: ExportChildrenParams,) => {
+    return [
+    `/api/beneficiaries/export/children`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getExportChildrenQueryOptions = <TData = Awaited<ReturnType<typeof exportChildren>>, TError = ErrorType<unknown>>(params?: ExportChildrenParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportChildren>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportChildrenQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportChildren>>> = ({ signal }) => exportChildren(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportChildren>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExportChildrenQueryResult = NonNullable<Awaited<ReturnType<typeof exportChildren>>>
+export type ExportChildrenQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Export children with beneficiary context (no pagination)
+ */
+
+export function useExportChildren<TData = Awaited<ReturnType<typeof exportChildren>>, TError = ErrorType<unknown>>(
+ params?: ExportChildrenParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportChildren>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExportChildrenQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getExportPatientsUrl = (params?: ExportPatientsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/beneficiaries/export/patients?${stringifiedParams}` : `/api/beneficiaries/export/patients`
+}
+
+/**
+ * @summary Export patients with beneficiary context (no pagination)
+ */
+export const exportPatients = async (params?: ExportPatientsParams, options?: RequestInit): Promise<PatientExportRow[]> => {
+
+  return customFetch<PatientExportRow[]>(getExportPatientsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportPatientsQueryKey = (params?: ExportPatientsParams,) => {
+    return [
+    `/api/beneficiaries/export/patients`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getExportPatientsQueryOptions = <TData = Awaited<ReturnType<typeof exportPatients>>, TError = ErrorType<unknown>>(params?: ExportPatientsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportPatients>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportPatientsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportPatients>>> = ({ signal }) => exportPatients(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportPatients>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExportPatientsQueryResult = NonNullable<Awaited<ReturnType<typeof exportPatients>>>
+export type ExportPatientsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Export patients with beneficiary context (no pagination)
+ */
+
+export function useExportPatients<TData = Awaited<ReturnType<typeof exportPatients>>, TError = ErrorType<unknown>>(
+ params?: ExportPatientsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportPatients>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExportPatientsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getExportInjuredUrl = (params?: ExportInjuredParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/beneficiaries/export/injured?${stringifiedParams}` : `/api/beneficiaries/export/injured`
+}
+
+/**
+ * @summary Export injured with beneficiary context (no pagination)
+ */
+export const exportInjured = async (params?: ExportInjuredParams, options?: RequestInit): Promise<InjuredExportRow[]> => {
+
+  return customFetch<InjuredExportRow[]>(getExportInjuredUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportInjuredQueryKey = (params?: ExportInjuredParams,) => {
+    return [
+    `/api/beneficiaries/export/injured`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getExportInjuredQueryOptions = <TData = Awaited<ReturnType<typeof exportInjured>>, TError = ErrorType<unknown>>(params?: ExportInjuredParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportInjured>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportInjuredQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportInjured>>> = ({ signal }) => exportInjured(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportInjured>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExportInjuredQueryResult = NonNullable<Awaited<ReturnType<typeof exportInjured>>>
+export type ExportInjuredQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Export injured with beneficiary context (no pagination)
+ */
+
+export function useExportInjured<TData = Awaited<ReturnType<typeof exportInjured>>, TError = ErrorType<unknown>>(
+ params?: ExportInjuredParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportInjured>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExportInjuredQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -2765,6 +3026,231 @@ export const useDeleteChild = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getDeleteChildMutationOptions(options));
+    }
+
+export const getListSpousesUrl = (params: ListSpousesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/spouses?${stringifiedParams}` : `/api/spouses`
+}
+
+/**
+ * @summary List spouses for a beneficiary
+ */
+export const listSpouses = async (params: ListSpousesParams, options?: RequestInit): Promise<Spouse[]> => {
+
+  return customFetch<Spouse[]>(getListSpousesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSpousesQueryKey = (params?: ListSpousesParams,) => {
+    return [
+    `/api/spouses`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSpousesQueryOptions = <TData = Awaited<ReturnType<typeof listSpouses>>, TError = ErrorType<unknown>>(params: ListSpousesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSpouses>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSpousesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSpouses>>> = ({ signal }) => listSpouses(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSpouses>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSpousesQueryResult = NonNullable<Awaited<ReturnType<typeof listSpouses>>>
+export type ListSpousesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List spouses for a beneficiary
+ */
+
+export function useListSpouses<TData = Awaited<ReturnType<typeof listSpouses>>, TError = ErrorType<unknown>>(
+ params: ListSpousesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSpouses>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSpousesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateSpouseUrl = () => {
+
+
+
+
+  return `/api/spouses`
+}
+
+/**
+ * @summary Add spouse (max 4 per beneficiary)
+ */
+export const createSpouse = async (spouseInput: SpouseInput, options?: RequestInit): Promise<Spouse> => {
+
+  return customFetch<Spouse>(getCreateSpouseUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      spouseInput,)
+  }
+);}
+
+
+
+
+export const getCreateSpouseMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSpouse>>, TError,{data: BodyType<SpouseInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSpouse>>, TError,{data: BodyType<SpouseInput>}, TContext> => {
+
+const mutationKey = ['createSpouse'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSpouse>>, {data: BodyType<SpouseInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSpouse(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSpouseMutationResult = NonNullable<Awaited<ReturnType<typeof createSpouse>>>
+    export type CreateSpouseMutationBody = BodyType<SpouseInput>
+    export type CreateSpouseMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Add spouse (max 4 per beneficiary)
+ */
+export const useCreateSpouse = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSpouse>>, TError,{data: BodyType<SpouseInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSpouse>>,
+        TError,
+        {data: BodyType<SpouseInput>},
+        TContext
+      > => {
+      return useMutation(getCreateSpouseMutationOptions(options));
+    }
+
+export const getDeleteSpouseUrl = (id: number,) => {
+
+
+
+
+  return `/api/spouses/${id}`
+}
+
+/**
+ * @summary Delete spouse
+ */
+export const deleteSpouse = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteSpouseUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteSpouseMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSpouse>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSpouse>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteSpouse'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSpouse>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteSpouse(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSpouseMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSpouse>>>
+
+    export type DeleteSpouseMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete spouse
+ */
+export const useDeleteSpouse = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSpouse>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSpouse>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteSpouseMutationOptions(options));
     }
 
 export const getListPaymentAccountsUrl = (params: ListPaymentAccountsParams,) => {

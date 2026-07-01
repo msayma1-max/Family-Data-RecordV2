@@ -9,6 +9,7 @@ import type { ChildRegistration } from './childRegistration';
 import type { InjuredRegistration } from './injuredRegistration';
 import type { PatientRegistration } from './patientRegistration';
 import type { PaymentAccountRegistration } from './paymentAccountRegistration';
+import type { SpouseRegistration } from './spouseRegistration';
 
 export interface BeneficiaryInput {
   fullName: string;
@@ -51,4 +52,5 @@ export interface BeneficiaryInput {
   patients?: PatientRegistration[];
   injured?: InjuredRegistration[];
   paymentAccounts?: PaymentAccountRegistration[];
+  spouses?: SpouseRegistration[];
 }

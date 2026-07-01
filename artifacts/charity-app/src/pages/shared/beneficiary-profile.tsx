@@ -4,6 +4,7 @@ import {
   useGetBeneficiary, 
   useUpdateBeneficiary, 
   useListChildren, 
+  useListSpouses,
   useListPatients, 
   useListInjured, 
   useListAssistances, 
@@ -12,6 +13,8 @@ import {
   useCreateNote,
   useCreateAssistance,
   useCreateChild,
+  useCreateSpouse,
+  useDeleteSpouse,
   useCreatePatient,
   useCreateInjured,
   useCreateComplaint,
@@ -21,6 +24,7 @@ import {
   getListAssistancesQueryKey,
   getGetBeneficiaryQueryKey,
   getListChildrenQueryKey,
+  getListSpousesQueryKey,
   getListPatientsQueryKey,
   getListInjuredQueryKey,
   getListComplaintsQueryKey,
@@ -37,7 +41,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FileText, User, Users, HeartPulse, Activity, Gift, MessageSquare, Plus, Pencil, Save, X, Wallet } from "lucide-react";
+import { FileText, User, Users, HeartPulse, Activity, Gift, MessageSquare, Plus, Pencil, Save, X, Wallet, Trash2 } from "lucide-react";
 
 export default function BeneficiaryProfile() {
   const [isAdminMatch, adminParams] = useRoute("/admin/beneficiary/:id");
@@ -55,6 +59,9 @@ export default function BeneficiaryProfile() {
 
   const { data: childrenData } = useListChildren({ beneficiaryId: id }, {
     query: { enabled: !!id, queryKey: getListChildrenQueryKey({ beneficiaryId: id }) }
+  });
+  const { data: spousesData } = useListSpouses({ beneficiaryId: id }, {
+    query: { enabled: !!id, queryKey: getListSpousesQueryKey({ beneficiaryId: id }) }
   });
   const { data: patientsData } = useListPatients({ beneficiaryId: id }, {
     query: { enabled: !!id, queryKey: getListPatientsQueryKey({ beneficiaryId: id }) }
@@ -81,6 +88,8 @@ export default function BeneficiaryProfile() {
   const createNote = useCreateNote();
   const createAssistance = useCreateAssistance();
   const createChild = useCreateChild();
+  const createSpouse = useCreateSpouse();
+  const deleteSpouse = useDeleteSpouse();
   const createPatient = useCreatePatient();
   const createInjured = useCreateInjured();
   const createComplaint = useCreateComplaint();
@@ -90,6 +99,7 @@ export default function BeneficiaryProfile() {
   const [isNoteOpen, setIsNoteOpen] = useState(false);
   const [isAssistanceOpen, setIsAssistanceOpen] = useState(false);
   const [isChildOpen, setIsChildOpen] = useState(false);
+  const [isSpouseOpen, setIsSpouseOpen] = useState(false);
   const [isPatientOpen, setIsPatientOpen] = useState(false);
   const [isInjuredOpen, setIsInjuredOpen] = useState(false);
   const [isComplaintOpen, setIsComplaintOpen] = useState(false);
@@ -137,6 +147,28 @@ export default function BeneficiaryProfile() {
     queryClient.invalidateQueries({ queryKey: getListChildrenQueryKey({ beneficiaryId: id }) });
     setIsChildOpen(false);
     (e.target as HTMLFormElement).reset();
+  };
+
+  const handleAddSpouse = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    await createSpouse.mutateAsync({
+      data: {
+        beneficiaryId: id,
+        name: formData.get("name") as string,
+        nationalId: (formData.get("nationalId") as string) || undefined,
+        dateOfBirth: (formData.get("dateOfBirth") as string) || undefined,
+        phone: (formData.get("phone") as string) || undefined
+      }
+    });
+    queryClient.invalidateQueries({ queryKey: getListSpousesQueryKey({ beneficiaryId: id }) });
+    setIsSpouseOpen(false);
+    (e.target as HTMLFormElement).reset();
+  };
+
+  const handleDeleteSpouse = async (spouseId: number) => {
+    await deleteSpouse.mutateAsync({ id: spouseId });
+    queryClient.invalidateQueries({ queryKey: getListSpousesQueryKey({ beneficiaryId: id }) });
   };
 
   const handleAddPatient = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -265,6 +297,7 @@ export default function BeneficiaryProfile() {
                       <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="متزوج">متزوج</SelectItem>
+                        <SelectItem value="متعدد الزوجات">متعدد الزوجات</SelectItem>
                         <SelectItem value="أعزب فوق 40 عام">أعزب فوق 40</SelectItem>
                         <SelectItem value="مطلق">مطلق</SelectItem>
                         <SelectItem value="أرملة">أرملة</SelectItem>
@@ -336,27 +369,6 @@ export default function BeneficiaryProfile() {
                   <div className="col-span-2 space-y-2">
                     <Label>العنوان الأصلي</Label>
                     <Input name="originalAddress" defaultValue={beneficiary.originalAddress || ""} />
-                  </div>
-                </div>
-                <div className="border-t pt-4">
-                  <h4 className="font-medium mb-3">بيانات الزوج/ة</h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>اسم الزوج/ة</Label>
-                      <Input name="spouseName" defaultValue={beneficiary.spouseName || ""} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>رقم هوية الزوج/ة</Label>
-                      <Input name="spouseNationalId" defaultValue={beneficiary.spouseNationalId || ""} dir="ltr" className="text-right" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>تاريخ ميلاد الزوج/ة</Label>
-                      <Input name="spouseDateOfBirth" type="date" defaultValue={beneficiary.spouseDateOfBirth || ""} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>جوال الزوج/ة</Label>
-                      <Input name="spousePhone" defaultValue={beneficiary.spousePhone || ""} dir="ltr" className="text-right" />
-                    </div>
                   </div>
                 </div>
                 <div className="border-t pt-4 space-y-2">
@@ -487,34 +499,103 @@ export default function BeneficiaryProfile() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="family" className="mt-6">
+        <TabsContent value="family" className="mt-6 space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>بيانات الأسرة</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <p className="text-sm text-gray-500">عدد أفراد الأسرة</p>
-                  <p className="font-medium">{beneficiary.familyMembersCount || '-'}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">اسم الزوج/ة</p>
-                  <p className="font-medium">{beneficiary.spouseName || '-'}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">رقم هوية الزوج/ة</p>
-                  <p className="font-medium" dir="ltr">{beneficiary.spouseNationalId || '-'}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">تاريخ ميلاد الزوج/ة</p>
-                  <p className="font-medium">{beneficiary.spouseDateOfBirth || '-'}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">جوال الزوج/ة</p>
-                  <p className="font-medium" dir="ltr">{beneficiary.spousePhone || '-'}</p>
-                </div>
+            <CardContent>
+              <div>
+                <p className="text-sm text-gray-500">عدد أفراد الأسرة</p>
+                <p className="font-medium">{beneficiary.familyMembersCount || '-'}</p>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row justify-between items-center">
+              <div>
+                <CardTitle>الزوجات</CardTitle>
+                <CardDescription>قائمة الزوجات ({(spousesData || []).length} من 4)</CardDescription>
+              </div>
+              <Dialog open={isSpouseOpen} onOpenChange={setIsSpouseOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" disabled={(spousesData || []).length >= 4}>
+                    <Plus className="h-4 w-4 ml-2" /> إضافة زوجة
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="rtl">
+                  <DialogHeader><DialogTitle>إضافة زوجة جديدة</DialogTitle></DialogHeader>
+                  <form onSubmit={handleAddSpouse} className="space-y-4 pt-4">
+                    <div className="space-y-2"><Label>الاسم الرباعي</Label><Input name="name" required /></div>
+                    <div className="space-y-2"><Label>رقم الهوية</Label><Input name="nationalId" dir="ltr" className="text-right" /></div>
+                    <div className="space-y-2"><Label>تاريخ الميلاد</Label><Input name="dateOfBirth" type="date" /></div>
+                    <div className="space-y-2"><Label>رقم الجوال</Label><Input name="phone" dir="ltr" className="text-right" placeholder="05xxxxxxxx" /></div>
+                    <Button type="submit" className="w-full" disabled={createSpouse.isPending}>إضافة</Button>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            </CardHeader>
+            <CardContent>
+              {(spousesData || []).length === 0 ? (
+                (beneficiary.spouseName || beneficiary.spouseNationalId || beneficiary.spouseDateOfBirth || beneficiary.spousePhone) ? (
+                  <div className="border rounded-lg p-4">
+                    <p className="text-xs text-gray-400 mb-2">سجل قديم</p>
+                    <div className="grid grid-cols-2 gap-x-8 gap-y-2">
+                      <div>
+                        <p className="text-sm text-gray-500">الاسم</p>
+                        <p className="font-medium">{beneficiary.spouseName || '-'}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-gray-500">رقم الهوية</p>
+                        <p className="font-medium" dir="ltr">{beneficiary.spouseNationalId || '-'}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-gray-500">تاريخ الميلاد</p>
+                        <p className="font-medium">{beneficiary.spouseDateOfBirth || '-'}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-gray-500">رقم الجوال</p>
+                        <p className="font-medium" dir="ltr">{beneficiary.spousePhone || '-'}</p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-gray-400 text-center py-4">لا توجد زوجات مسجلات</p>
+                )
+              ) : (
+                <div className="space-y-3">
+                  {(spousesData || []).map((spouse) => (
+                    <div key={spouse.id} className="border rounded-lg p-4 flex justify-between items-start">
+                      <div className="grid grid-cols-2 gap-x-8 gap-y-2 flex-1">
+                        <div>
+                          <p className="text-sm text-gray-500">الاسم</p>
+                          <p className="font-medium">{spouse.name || '-'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-500">رقم الهوية</p>
+                          <p className="font-medium" dir="ltr">{spouse.nationalId || '-'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-500">تاريخ الميلاد</p>
+                          <p className="font-medium">{spouse.dateOfBirth || '-'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-500">رقم الجوال</p>
+                          <p className="font-medium" dir="ltr">{spouse.phone || '-'}</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="text-gray-400 hover:text-red-500 transition-colors mr-2"
+                        onClick={() => handleDeleteSpouse(spouse.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

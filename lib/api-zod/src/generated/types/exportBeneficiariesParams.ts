@@ -43,4 +43,14 @@ assistanceTypeMode?: string | null;
  * @nullable
  */
 assistanceTypeId?: number | null;
+/**
+ * YYYY-MM-DD — filter by registration date (createdAt) from this day (inclusive)
+ * @nullable
+ */
+dateFrom?: string | null;
+/**
+ * YYYY-MM-DD — filter by registration date (createdAt) up to this day (inclusive)
+ * @nullable
+ */
+dateTo?: string | null;
 };

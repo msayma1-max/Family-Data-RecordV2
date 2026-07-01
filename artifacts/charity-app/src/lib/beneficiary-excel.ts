@@ -1,5 +1,11 @@
 import * as XLSX from "xlsx";
-import type { Beneficiary, BeneficiaryImportRow } from "@workspace/api-client-react";
+import type {
+  Beneficiary,
+  BeneficiaryImportRow,
+  ChildExportRow,
+  PatientExportRow,
+  InjuredExportRow,
+} from "@workspace/api-client-react";
 
 const STATUS_LABELS: Record<string, string> = {
   pending: "قيد المراجعة",
@@ -95,6 +101,80 @@ export function exportBeneficiariesToXlsx(beneficiaries: Beneficiary[], filename
   ws["!cols"] = autoFitColumns(aoa);
   const wb = makeRtlWorkbook(ws, "المستفيدين");
   XLSX.writeFile(wb, `${filenamePrefix}-${timestamp()}.xlsx`);
+}
+
+// Shared beneficiary-context columns prepended to every sub-entity export.
+const BENEFICIARY_CONTEXT_COLUMNS: {
+  header: string;
+  value: (r: ChildExportRow | PatientExportRow | InjuredExportRow) => string;
+}[] = [
+  { header: "رقم الملف", value: (r) => r.fileNumber ?? "" },
+  { header: "اسم المستفيد", value: (r) => r.beneficiaryName ?? "" },
+  { header: "هوية المستفيد", value: (r) => r.beneficiaryNationalId ?? "" },
+  { header: "جوال المستفيد", value: (r) => r.beneficiaryPhone ?? "" },
+  { header: "الحي", value: (r) => r.branchName ?? "" },
+  { header: "الحي الحالي", value: (r) => r.currentNeighborhood ?? "" },
+  { header: "تاريخ التسجيل", value: (r) => (r.registeredAt ? r.registeredAt.slice(0, 10) : "") },
+];
+
+const CHILD_COLUMNS: { header: string; value: (r: ChildExportRow) => string }[] = [
+  { header: "اسم الطفل", value: (r) => r.name ?? "" },
+  { header: "رقم هوية الطفل", value: (r) => r.nationalId ?? "" },
+  { header: "تاريخ ميلاد الطفل", value: (r) => r.dateOfBirth ?? "" },
+  { header: "اسم ولي الأمر", value: (r) => r.guardianName ?? "" },
+  { header: "هوية ولي الأمر", value: (r) => r.guardianNationalId ?? "" },
+  { header: "جوال ولي الأمر", value: (r) => r.guardianPhone ?? "" },
+];
+
+const PATIENT_COLUMNS: { header: string; value: (r: PatientExportRow) => string }[] = [
+  { header: "اسم المريض", value: (r) => r.name ?? "" },
+  { header: "رقم هوية المريض", value: (r) => r.nationalId ?? "" },
+  { header: "رقم الجوال", value: (r) => r.phone ?? "" },
+  { header: "الحالة المرضية", value: (r) => r.condition ?? "" },
+  { header: "الاحتياجات", value: (r) => r.needs ?? "" },
+];
+
+const INJURED_COLUMNS: { header: string; value: (r: InjuredExportRow) => string }[] = [
+  { header: "اسم المصاب", value: (r) => r.name ?? "" },
+  { header: "رقم هوية المصاب", value: (r) => r.nationalId ?? "" },
+  { header: "رقم الجوال", value: (r) => r.phone ?? "" },
+  { header: "تاريخ الإصابة", value: (r) => (r.injuryDate ? r.injuryDate.slice(0, 10) : "") },
+  { header: "شدة الإصابة", value: (r) => r.injuryType ?? "" },
+  { header: "نوع الإصابة", value: (r) => r.injuryDetail ?? "" },
+  { header: "تفاصيل أخرى", value: (r) => r.injuryDetailOther ?? "" },
+];
+
+function writeSubEntitySheet<T extends ChildExportRow | PatientExportRow | InjuredExportRow>(
+  rows: T[],
+  entityColumns: { header: string; value: (r: T) => string }[],
+  sheetName: string,
+  filenamePrefix: string,
+): void {
+  const header = [
+    ...BENEFICIARY_CONTEXT_COLUMNS.map((c) => c.header),
+    ...entityColumns.map((c) => c.header),
+  ];
+  const body = rows.map((r) => [
+    ...BENEFICIARY_CONTEXT_COLUMNS.map((c) => c.value(r)),
+    ...entityColumns.map((c) => c.value(r)),
+  ]);
+  const aoa: (string | number)[][] = [header, ...body];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"] = autoFitColumns(aoa);
+  const wb = makeRtlWorkbook(ws, sheetName);
+  XLSX.writeFile(wb, `${filenamePrefix}-${timestamp()}.xlsx`);
+}
+
+export function exportChildrenToXlsx(rows: ChildExportRow[]): void {
+  writeSubEntitySheet(rows, CHILD_COLUMNS, "الأطفال", "الأطفال");
+}
+
+export function exportPatientsToXlsx(rows: PatientExportRow[]): void {
+  writeSubEntitySheet(rows, PATIENT_COLUMNS, "المرضى", "المرضى-والمصابين");
+}
+
+export function exportInjuredToXlsx(rows: InjuredExportRow[]): void {
+  writeSubEntitySheet(rows, INJURED_COLUMNS, "الجرحى", "الجرحى");
 }
 
 export function downloadImportTemplate(): void {
