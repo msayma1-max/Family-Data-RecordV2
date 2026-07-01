@@ -15,7 +15,13 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   useEffect(() => {
     if (!isLoading) {
       if (!user) {
-        setLocation("/login");
+        if (allowedRoles?.includes("admin") && !allowedRoles?.includes("branch_manager")) {
+          setLocation("/admin-login");
+        } else if (allowedRoles?.includes("branch_manager") && !allowedRoles?.includes("admin")) {
+          setLocation("/branch-login");
+        } else {
+          setLocation("/");
+        }
       } else if (allowedRoles && !allowedRoles.includes(user.role)) {
         if (user.role === "admin") setLocation("/admin/dashboard");
         else if (user.role === "branch_manager") setLocation("/branch/dashboard");
