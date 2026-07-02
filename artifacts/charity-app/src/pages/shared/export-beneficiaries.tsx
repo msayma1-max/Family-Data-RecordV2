@@ -40,7 +40,7 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
   const [exportType, setExportType] = useState<ExportType>("beneficiaries");
   const [selectedBranches, setSelectedBranches] = useState<number[]>([]);
   const [socialStatus, setSocialStatus] = useState("all");
-  const [residencyStatus, setResidencyStatus] = useState("all");
+  const [residence, setResidence] = useState("all");
   const [aidCondition, setAidCondition] = useState("all");
   const [lastAidBefore, setLastAidBefore] = useState("");
   const [assistanceTypeMode, setAssistanceTypeMode] = useState("all");
@@ -59,20 +59,22 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
     setSelectedBranches((prev) => (checked ? [...prev, id] : prev.filter((b) => b !== id)));
   };
 
-  const exportBeneficiariesData = async (): Promise<number> => {
-    if (aidCondition === "last_before" && !lastAidBefore) {
-      toast({ title: "يرجى تحديد التاريخ", description: "اختر تاريخاً لشرط آخر مساعدة قبل تاريخ معين", variant: "destructive" });
-      return -1;
-    }
-    if (assistanceTypeMode !== "all" && !assistanceTypeId) {
-      toast({ title: "يرجى اختيار نوع المساعدة", variant: "destructive" });
-      return -1;
-    }
-
-    const params: ExportBeneficiariesParams = {};
+  // Filters shared by all export types (residence, branches, dates, aid filters).
+  const buildCommonParams = () => {
+    const params: {
+      branchIds?: string;
+      dateFrom?: string;
+      dateTo?: string;
+      residence?: string;
+      aidCondition?: string;
+      lastAidBefore?: string;
+      assistanceTypeMode?: string;
+      assistanceTypeId?: number;
+    } = {};
     if (isAdmin && selectedBranches.length > 0) params.branchIds = selectedBranches.join(",");
-    if (socialStatus !== "all") params.socialStatus = socialStatus;
-    if (residencyStatus !== "all") params.residencyStatus = residencyStatus;
+    if (dateFrom) params.dateFrom = dateFrom;
+    if (dateTo) params.dateTo = dateTo;
+    if (residence !== "all") params.residence = residence;
     if (aidCondition !== "all") {
       params.aidCondition = aidCondition;
       if (aidCondition === "last_before") params.lastAidBefore = lastAidBefore;
@@ -81,9 +83,13 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
       params.assistanceTypeMode = assistanceTypeMode;
       params.assistanceTypeId = Number(assistanceTypeId);
     }
+    return params;
+  };
+
+  const exportBeneficiariesData = async (): Promise<number> => {
+    const params: ExportBeneficiariesParams = { ...buildCommonParams() };
+    if (socialStatus !== "all") params.socialStatus = socialStatus;
     if (dateFrom || dateTo) params.dateField = dateField;
-    if (dateFrom) params.dateFrom = dateFrom;
-    if (dateTo) params.dateTo = dateTo;
 
     const data = await exportBeneficiaries(params);
     if (!data || data.length === 0) return 0;
@@ -96,10 +102,7 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
       toast({ title: "نطاق عمر غير صحيح", description: "العمر الأدنى يجب أن يكون أقل من أو يساوي العمر الأقصى", variant: "destructive" });
       return -1;
     }
-    const params: ExportChildrenParams = {};
-    if (isAdmin && selectedBranches.length > 0) params.branchIds = selectedBranches.join(",");
-    if (dateFrom) params.dateFrom = dateFrom;
-    if (dateTo) params.dateTo = dateTo;
+    const params: ExportChildrenParams = { ...buildCommonParams() };
     if (ageFrom !== "") params.ageFrom = Number(ageFrom);
     if (ageTo !== "") params.ageTo = Number(ageTo);
     const data = await exportChildren(params);
@@ -109,10 +112,7 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
   };
 
   const exportInjuredData = async (): Promise<number> => {
-    const params: ExportInjuredParams = {};
-    if (isAdmin && selectedBranches.length > 0) params.branchIds = selectedBranches.join(",");
-    if (dateFrom) params.dateFrom = dateFrom;
-    if (dateTo) params.dateTo = dateTo;
+    const params: ExportInjuredParams = { ...buildCommonParams() };
     if (injurySeverity !== "all") params.injuryType = injurySeverity;
     const data = await exportInjured(params);
     if (!data || data.length === 0) return 0;
@@ -121,10 +121,7 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
   };
 
   const exportPatientsData = async (): Promise<number> => {
-    const params: ExportPatientsParams = {};
-    if (isAdmin && selectedBranches.length > 0) params.branchIds = selectedBranches.join(",");
-    if (dateFrom) params.dateFrom = dateFrom;
-    if (dateTo) params.dateTo = dateTo;
+    const params: ExportPatientsParams = { ...buildCommonParams() };
     const data = await exportPatients(params);
     if (!data || data.length === 0) return 0;
     exportPatientsToXlsx(data);
@@ -134,6 +131,14 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
   const handleExport = async () => {
     if (dateFrom && dateTo && dateFrom > dateTo) {
       toast({ title: "نطاق تاريخ غير صحيح", description: "تاريخ البداية يجب أن يسبق تاريخ النهاية", variant: "destructive" });
+      return;
+    }
+    if (aidCondition === "last_before" && !lastAidBefore) {
+      toast({ title: "يرجى تحديد التاريخ", description: "اختر تاريخاً لشرط آخر مساعدة قبل تاريخ معين", variant: "destructive" });
+      return;
+    }
+    if (assistanceTypeMode !== "all" && !assistanceTypeId) {
+      toast({ title: "يرجى اختيار نوع المساعدة", variant: "destructive" });
       return;
     }
 
@@ -178,7 +183,7 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
                   { value: "beneficiaries", label: "المستفيدون" },
                   { value: "children", label: "الأطفال" },
                   { value: "injured", label: "الجرحى" },
-                  { value: "patients", label: "المرضى والمصابون" },
+                  { value: "patients", label: "المرضى" },
                 ] as { value: ExportType; label: string }[]
               ).map((t) => (
                 <Button
@@ -208,6 +213,17 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label>حالة النزوح</Label>
+              <Select value={residence} onValueChange={setResidence}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">الاثنان معاً</SelectItem>
+                  <SelectItem value="neighborhood">سكان الأحياء</SelectItem>
+                  <SelectItem value="shelter">مراكز الإيواء والمخيمات</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             {isBeneficiaries && (
               <div className="space-y-2">
                 <Label>نوع التاريخ</Label>
@@ -293,85 +309,71 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
           )}
 
           {isBeneficiaries && (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>الحالة الاجتماعية</Label>
-                  <Select value={socialStatus} onValueChange={setSocialStatus}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">كل الحالات</SelectItem>
-                      <SelectItem value="متزوج">متزوج</SelectItem>
-                      <SelectItem value="متعدد الزوجات">متعدد الزوجات</SelectItem>
-                      <SelectItem value="أعزب فوق 40 عام">أعزب فوق 40 عام</SelectItem>
-                      <SelectItem value="مطلق">مطلق</SelectItem>
-                      <SelectItem value="أرملة">أرملة</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>حالة النزوح</Label>
-                  <Select value={residencyStatus} onValueChange={setResidencyStatus}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">الكل</SelectItem>
-                      <SelectItem value="نازح">نازح</SelectItem>
-                      <SelectItem value="مقيم">مقيم</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>الحالة الاجتماعية</Label>
+                <Select value={socialStatus} onValueChange={setSocialStatus}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">كل الحالات</SelectItem>
+                    <SelectItem value="متزوج">متزوج</SelectItem>
+                    <SelectItem value="متعدد الزوجات">متعدد الزوجات</SelectItem>
+                    <SelectItem value="أعزب فوق 40 عام">أعزب فوق 40 عام</SelectItem>
+                    <SelectItem value="مطلق">مطلق</SelectItem>
+                    <SelectItem value="أرملة">أرملة</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>شرط المساعدات</Label>
-                  <Select value={aidCondition} onValueChange={setAidCondition}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">الكل</SelectItem>
-                      <SelectItem value="never_received">لم يستلم أي مساعدة</SelectItem>
-                      <SelectItem value="received">استلم مساعدة واحدة على الأقل</SelectItem>
-                      <SelectItem value="last_before">آخر مساعدة قبل تاريخ معين</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                {aidCondition === "last_before" && (
-                  <div className="space-y-2">
-                    <Label>التاريخ</Label>
-                    <Input type="date" value={lastAidBefore} onChange={(e) => setLastAidBefore(e.target.value)} />
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>حسب نوع المساعدة</Label>
-                  <Select value={assistanceTypeMode} onValueChange={setAssistanceTypeMode}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">الكل</SelectItem>
-                      <SelectItem value="received_type">استلم نوعاً محدداً</SelectItem>
-                      <SelectItem value="not_received_type">لم يستلم نوعاً محدداً</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                {assistanceTypeMode !== "all" && (
-                  <div className="space-y-2">
-                    <Label>نوع المساعدة</Label>
-                    <Select value={assistanceTypeId} onValueChange={setAssistanceTypeId}>
-                      <SelectTrigger><SelectValue placeholder="اختر النوع" /></SelectTrigger>
-                      <SelectContent>
-                        {(assistanceTypes || []).map((t) => (
-                          <SelectItem key={t.id} value={String(t.id)}>{t.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-              </div>
-            </>
+            </div>
           )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>شرط المساعدات</Label>
+              <Select value={aidCondition} onValueChange={setAidCondition}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">الكل</SelectItem>
+                  <SelectItem value="never_received">لم يستلم أي مساعدة</SelectItem>
+                  <SelectItem value="received">استلم مساعدة واحدة على الأقل</SelectItem>
+                  <SelectItem value="last_before">آخر مساعدة قبل تاريخ معين</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {aidCondition === "last_before" && (
+              <div className="space-y-2">
+                <Label>التاريخ</Label>
+                <Input type="date" value={lastAidBefore} onChange={(e) => setLastAidBefore(e.target.value)} />
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>حسب نوع المساعدة</Label>
+              <Select value={assistanceTypeMode} onValueChange={setAssistanceTypeMode}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">الكل</SelectItem>
+                  <SelectItem value="received_type">استلم نوعاً محدداً</SelectItem>
+                  <SelectItem value="not_received_type">لم يستلم نوعاً محدداً</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {assistanceTypeMode !== "all" && (
+              <div className="space-y-2">
+                <Label>نوع المساعدة</Label>
+                <Select value={assistanceTypeId} onValueChange={setAssistanceTypeId}>
+                  <SelectTrigger><SelectValue placeholder="اختر النوع" /></SelectTrigger>
+                  <SelectContent>
+                    {(assistanceTypes || []).map((t) => (
+                      <SelectItem key={t.id} value={String(t.id)}>{t.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
 
           <div className="flex justify-end pt-2">
             <Button onClick={handleExport} disabled={isExporting} className="min-w-[160px]">

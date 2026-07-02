@@ -873,6 +873,11 @@ socialStatus?: string | null;
  */
 residencyStatus?: string | null;
 /**
+ * neighborhood | shelter — neighborhood residents (no shelterName) vs shelter/camp residents (has shelterName); absent = both
+ * @nullable
+ */
+residence?: string | null;
+/**
  * all | never_received | received | last_before
  * @nullable
  */
@@ -934,6 +939,30 @@ ageFrom?: number | null;
  * @nullable
  */
 ageTo?: number | null;
+/**
+ * neighborhood | shelter — beneficiary residence source; absent = both
+ * @nullable
+ */
+residence?: string | null;
+/**
+ * all | never_received | received | last_before — on the linked beneficiary
+ * @nullable
+ */
+aidCondition?: string | null;
+/**
+ * YYYY-MM-DD (required when aidCondition=last_before)
+ * @nullable
+ */
+lastAidBefore?: string | null;
+/**
+ * all | received_type | not_received_type — on the linked beneficiary
+ * @nullable
+ */
+assistanceTypeMode?: string | null;
+/**
+ * @nullable
+ */
+assistanceTypeId?: number | null;
 };
 
 export type ExportPatientsParams = {
@@ -952,6 +981,30 @@ dateFrom?: string | null;
  * @nullable
  */
 dateTo?: string | null;
+/**
+ * neighborhood | shelter — beneficiary residence source; absent = both
+ * @nullable
+ */
+residence?: string | null;
+/**
+ * all | never_received | received | last_before — on the linked beneficiary
+ * @nullable
+ */
+aidCondition?: string | null;
+/**
+ * YYYY-MM-DD (required when aidCondition=last_before)
+ * @nullable
+ */
+lastAidBefore?: string | null;
+/**
+ * all | received_type | not_received_type — on the linked beneficiary
+ * @nullable
+ */
+assistanceTypeMode?: string | null;
+/**
+ * @nullable
+ */
+assistanceTypeId?: number | null;
 };
 
 export type ExportInjuredParams = {
@@ -975,6 +1028,30 @@ dateTo?: string | null;
  * @nullable
  */
 injuryType?: string | null;
+/**
+ * neighborhood | shelter — beneficiary residence source; absent = both
+ * @nullable
+ */
+residence?: string | null;
+/**
+ * all | never_received | received | last_before — on the linked beneficiary
+ * @nullable
+ */
+aidCondition?: string | null;
+/**
+ * YYYY-MM-DD (required when aidCondition=last_before)
+ * @nullable
+ */
+lastAidBefore?: string | null;
+/**
+ * all | received_type | not_received_type — on the linked beneficiary
+ * @nullable
+ */
+assistanceTypeMode?: string | null;
+/**
+ * @nullable
+ */
+assistanceTypeId?: number | null;
 };
 
 export type ListTransferRequestsParams = {

@@ -32,4 +32,28 @@ ageFrom?: number | null;
  * @nullable
  */
 ageTo?: number | null;
+/**
+ * neighborhood | shelter — beneficiary residence source; absent = both
+ * @nullable
+ */
+residence?: string | null;
+/**
+ * all | never_received | received | last_before — on the linked beneficiary
+ * @nullable
+ */
+aidCondition?: string | null;
+/**
+ * YYYY-MM-DD (required when aidCondition=last_before)
+ * @nullable
+ */
+lastAidBefore?: string | null;
+/**
+ * all | received_type | not_received_type — on the linked beneficiary
+ * @nullable
+ */
+assistanceTypeMode?: string | null;
+/**
+ * @nullable
+ */
+assistanceTypeId?: number | null;
 };

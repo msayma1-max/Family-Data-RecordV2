@@ -170,6 +170,11 @@ paths:
           in: query
           schema:
             type: ["string", "null"]
+        - name: residence
+          in: query
+          description: neighborhood | shelter — neighborhood residents (no shelterName) vs shelter/camp residents (has shelterName); absent = both
+          schema:
+            type: ["string", "null"]
         - name: aidCondition
           in: query
           description: all | never_received | received | last_before
@@ -245,6 +250,30 @@ paths:
           description: Maximum child age in full years (inclusive)
           schema:
             type: ["integer", "null"]
+        - name: residence
+          in: query
+          description: neighborhood | shelter — beneficiary residence source; absent = both
+          schema:
+            type: ["string", "null"]
+        - name: aidCondition
+          in: query
+          description: all | never_received | received | last_before — on the linked beneficiary
+          schema:
+            type: ["string", "null"]
+        - name: lastAidBefore
+          in: query
+          description: YYYY-MM-DD (required when aidCondition=last_before)
+          schema:
+            type: ["string", "null"]
+        - name: assistanceTypeMode
+          in: query
+          description: all | received_type | not_received_type — on the linked beneficiary
+          schema:
+            type: ["string", "null"]
+        - name: assistanceTypeId
+          in: query
+          schema:
+            type: ["integer", "null"]
       responses:
         "200":
           description: Children rows
@@ -276,6 +305,30 @@ paths:
           description: YYYY-MM-DD — filter by beneficiary registration date (inclusive)
           schema:
             type: ["string", "null"]
+        - name: residence
+          in: query
+          description: neighborhood | shelter — beneficiary residence source; absent = both
+          schema:
+            type: ["string", "null"]
+        - name: aidCondition
+          in: query
+          description: all | never_received | received | last_before — on the linked beneficiary
+          schema:
+            type: ["string", "null"]
+        - name: lastAidBefore
+          in: query
+          description: YYYY-MM-DD (required when aidCondition=last_before)
+          schema:
+            type: ["string", "null"]
+        - name: assistanceTypeMode
+          in: query
+          description: all | received_type | not_received_type — on the linked beneficiary
+          schema:
+            type: ["string", "null"]
+        - name: assistanceTypeId
+          in: query
+          schema:
+            type: ["integer", "null"]
       responses:
         "200":
           description: Patients rows
@@ -312,6 +365,30 @@ paths:
           description: Injury severity filter (طفيفة | متوسطة | خطيرة)
           schema:
             type: ["string", "null"]
+        - name: residence
+          in: query
+          description: neighborhood | shelter — beneficiary residence source; absent = both
+          schema:
+            type: ["string", "null"]
+        - name: aidCondition
+          in: query
+          description: all | never_received | received | last_before — on the linked beneficiary
+          schema:
+            type: ["string", "null"]
+        - name: lastAidBefore
+          in: query
+          description: YYYY-MM-DD (required when aidCondition=last_before)
+          schema:
+            type: ["string", "null"]
+        - name: assistanceTypeMode
+          in: query
+          description: all | received_type | not_received_type — on the linked beneficiary
+          schema:
+            type: ["string", "null"]
+        - name: assistanceTypeId
+          in: query
+          schema:
+            type: ["integer", "null"]
       responses:
         "200":
           description: Injured rows

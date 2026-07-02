@@ -48,6 +48,8 @@
 - Beneficiaries have an optional `shelterName` (set by the shelter/camp registration portal)
 - Injured: `injuryType` holds severity (طفيفة/متوسطة/خطيرة), `injuryDetail` holds the type (بتر/شلل/فقد أطراف/فقد العين/كلاهما/أخرى), and `injuryDetailOther` is free-text used only when detail = أخرى
 - Export filters: beneficiaries export supports `dateField` (registration|assistance — assistance uses EXISTS on `assistances.date`); children export supports `ageFrom`/`ageTo` (full years, filtered in JS since `dateOfBirth` is free-text; unparseable DOBs excluded when the filter is active); injured export supports `injuryType` severity filter
+- All 4 exports (beneficiaries/children/patients/injured) support `residence` (neighborhood = no shelterName, shelter = has shelterName), `aidCondition` (never_received|received|last_before + `lastAidBefore`), and `assistanceTypeMode`/`assistanceTypeId` — for sub-entities these are applied on the linked beneficiary via correlated EXISTS in `buildSubEntityWhere`
+- Export UI: "حالة النزوح" filter (الاثنان معاً / سكان الأحياء / مراكز الإيواء والمخيمات) is the first filter and maps to `residence`; the old نازح/مقيم export filter was removed from the UI per user request (the `residencyStatus` API param still exists)
 
 ## Product
 

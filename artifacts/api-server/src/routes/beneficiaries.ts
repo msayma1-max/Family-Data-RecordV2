@@ -457,6 +457,7 @@ router.get("/beneficiaries/export", requireAuth, async (req, res): Promise<void>
     lastAidBefore,
     assistanceTypeMode,
     assistanceTypeId,
+    residence,
     dateField,
     dateFrom,
     dateTo,
@@ -491,6 +492,14 @@ router.get("/beneficiaries/export", requireAuth, async (req, res): Promise<void>
   if (status) conditions.push(eq(beneficiariesTable.status, status));
   if (socialStatus) conditions.push(eq(beneficiariesTable.socialStatus, socialStatus));
   if (residencyStatus) conditions.push(eq(beneficiariesTable.residencyStatus, residencyStatus));
+
+  // Residence source: neighborhood residents have no shelterName; shelter/camp
+  // residents were registered through the shelter portal and carry one.
+  if (residence === "neighborhood") {
+    conditions.push(or(isNull(beneficiariesTable.shelterName), eq(beneficiariesTable.shelterName, ""))!);
+  } else if (residence === "shelter") {
+    conditions.push(and(isNotNull(beneficiariesTable.shelterName), ne(beneficiariesTable.shelterName, ""))!);
+  }
 
   // Correlated subquery over assistances for the current beneficiary row.
   const correlated = (extra?: SQL) =>
@@ -576,22 +585,68 @@ function resolveExportBranchIds(user: any, branchIds: string | null | undefined)
 }
 
 // Shared where-clause builder for sub-entity exports (children/patients/injured).
-// Applies branch scoping + the beneficiary registration date range.
+// Applies branch scoping, the beneficiary registration date range, residence
+// source, and beneficiary-level assistance filters (aidCondition/assistanceType).
 function buildSubEntityWhere(
   user: any,
-  branchIds: string | null | undefined,
-  dateFrom: string | null | undefined,
-  dateTo: string | null | undefined
-): { clause: SQL | undefined; empty: boolean } | "invalid" {
+  opts: {
+    branchIds?: string | null;
+    dateFrom?: string | null;
+    dateTo?: string | null;
+    residence?: string | null;
+    aidCondition?: string | null;
+    lastAidBefore?: string | null;
+    assistanceTypeMode?: string | null;
+    assistanceTypeId?: number | null;
+  }
+): { clause: SQL | undefined; empty: boolean } | { error: string } {
   const conditions: SQL[] = [];
-  const branchFilterIds = resolveExportBranchIds(user, branchIds);
+  const branchFilterIds = resolveExportBranchIds(user, opts.branchIds);
   if (branchFilterIds !== null) {
     if (branchFilterIds.length === 0) return { clause: undefined, empty: true };
     conditions.push(inArray(beneficiariesTable.branchId, branchFilterIds));
   }
-  const dateRange = buildCreatedAtRange(dateFrom, dateTo);
-  if (dateRange === "invalid") return "invalid";
+  const dateRange = buildCreatedAtRange(opts.dateFrom, opts.dateTo);
+  if (dateRange === "invalid") return { error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" };
   conditions.push(...dateRange);
+
+  if (opts.residence === "neighborhood") {
+    conditions.push(or(isNull(beneficiariesTable.shelterName), eq(beneficiariesTable.shelterName, ""))!);
+  } else if (opts.residence === "shelter") {
+    conditions.push(and(isNotNull(beneficiariesTable.shelterName), ne(beneficiariesTable.shelterName, ""))!);
+  }
+
+  // Correlated subquery over assistances for the joined beneficiary row.
+  const correlated = (extra?: SQL) =>
+    db
+      .select({ x: sql`1` })
+      .from(assistancesTable)
+      .where(
+        extra
+          ? and(eq(assistancesTable.beneficiaryId, beneficiariesTable.id), extra)
+          : eq(assistancesTable.beneficiaryId, beneficiariesTable.id)
+      );
+
+  if (opts.aidCondition === "never_received") {
+    conditions.push(notExists(correlated()));
+  } else if (opts.aidCondition === "received") {
+    conditions.push(exists(correlated()));
+  } else if (opts.aidCondition === "last_before") {
+    if (!opts.lastAidBefore || !isValidDate(opts.lastAidBefore)) {
+      return { error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" };
+    }
+    conditions.push(exists(correlated()));
+    conditions.push(notExists(correlated(gte(assistancesTable.date, opts.lastAidBefore))));
+  }
+
+  if (opts.assistanceTypeMode === "received_type" || opts.assistanceTypeMode === "not_received_type") {
+    if (opts.assistanceTypeId == null) {
+      return { error: "يجب اختيار نوع المساعدة" };
+    }
+    const typeCond = correlated(eq(assistancesTable.typeId, opts.assistanceTypeId));
+    conditions.push(opts.assistanceTypeMode === "received_type" ? exists(typeCond) : notExists(typeCond));
+  }
+
   return { clause: conditions.length > 0 ? and(...conditions) : undefined, empty: false };
 }
 
@@ -612,14 +667,14 @@ router.get("/beneficiaries/export/children", requireAuth, async (req, res): Prom
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const { branchIds, dateFrom, dateTo, ageFrom, ageTo } = parsed.data;
+  const { branchIds, dateFrom, dateTo, ageFrom, ageTo, ...aidOpts } = parsed.data;
   if (ageFrom != null && ageTo != null && ageFrom > ageTo) {
     res.status(400).json({ error: "نطاق العمر غير صحيح: العمر الأدنى يجب أن يكون أقل من أو يساوي العمر الأقصى" });
     return;
   }
-  const where = buildSubEntityWhere((req as any).user, branchIds, dateFrom, dateTo);
-  if (where === "invalid") {
-    res.status(400).json({ error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" });
+  const where = buildSubEntityWhere((req as any).user, { branchIds, dateFrom, dateTo, ...aidOpts });
+  if ("error" in where) {
+    res.status(400).json({ error: where.error });
     return;
   }
   if (where.empty) {
@@ -678,10 +733,10 @@ router.get("/beneficiaries/export/patients", requireAuth, async (req, res): Prom
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const { branchIds, dateFrom, dateTo } = parsed.data;
-  const where = buildSubEntityWhere((req as any).user, branchIds, dateFrom, dateTo);
-  if (where === "invalid") {
-    res.status(400).json({ error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" });
+  const { branchIds, dateFrom, dateTo, ...aidOpts } = parsed.data;
+  const where = buildSubEntityWhere((req as any).user, { branchIds, dateFrom, dateTo, ...aidOpts });
+  if ("error" in where) {
+    res.status(400).json({ error: where.error });
     return;
   }
   if (where.empty) {
@@ -712,10 +767,10 @@ router.get("/beneficiaries/export/injured", requireAuth, async (req, res): Promi
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const { branchIds, dateFrom, dateTo, injuryType } = parsed.data;
-  const where = buildSubEntityWhere((req as any).user, branchIds, dateFrom, dateTo);
-  if (where === "invalid") {
-    res.status(400).json({ error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" });
+  const { branchIds, dateFrom, dateTo, injuryType, ...aidOpts } = parsed.data;
+  const where = buildSubEntityWhere((req as any).user, { branchIds, dateFrom, dateTo, ...aidOpts });
+  if ("error" in where) {
+    res.status(400).json({ error: where.error });
     return;
   }
   if (where.empty) {

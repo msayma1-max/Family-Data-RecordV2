@@ -171,6 +171,7 @@ export const ExportBeneficiariesQueryParams = zod.object({
   "status": zod.coerce.string().nullish(),
   "socialStatus": zod.coerce.string().nullish(),
   "residencyStatus": zod.coerce.string().nullish(),
+  "residence": zod.coerce.string().nullish().describe('neighborhood | shelter — neighborhood residents (no shelterName) vs shelter\/camp residents (has shelterName); absent = both'),
   "aidCondition": zod.coerce.string().nullish().describe('all | never_received | received | last_before'),
   "lastAidBefore": zod.coerce.string().nullish().describe('YYYY-MM-DD (required when aidCondition=last_before)'),
   "assistanceTypeMode": zod.coerce.string().nullish().describe('all | received_type | not_received_type'),
@@ -220,7 +221,12 @@ export const ExportChildrenQueryParams = zod.object({
   "dateFrom": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)'),
   "dateTo": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)'),
   "ageFrom": zod.coerce.number().nullish().describe('Minimum child age in full years (inclusive)'),
-  "ageTo": zod.coerce.number().nullish().describe('Maximum child age in full years (inclusive)')
+  "ageTo": zod.coerce.number().nullish().describe('Maximum child age in full years (inclusive)'),
+  "residence": zod.coerce.string().nullish().describe('neighborhood | shelter — beneficiary residence source; absent = both'),
+  "aidCondition": zod.coerce.string().nullish().describe('all | never_received | received | last_before — on the linked beneficiary'),
+  "lastAidBefore": zod.coerce.string().nullish().describe('YYYY-MM-DD (required when aidCondition=last_before)'),
+  "assistanceTypeMode": zod.coerce.string().nullish().describe('all | received_type | not_received_type — on the linked beneficiary'),
+  "assistanceTypeId": zod.coerce.number().nullish()
 })
 
 export const ExportChildrenResponseItem = zod.object({
@@ -247,7 +253,12 @@ export const ExportChildrenResponse = zod.array(ExportChildrenResponseItem)
 export const ExportPatientsQueryParams = zod.object({
   "branchIds": zod.coerce.string().nullish().describe('Comma-separated branch IDs (admin only; ignored for branch managers)'),
   "dateFrom": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)'),
-  "dateTo": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)')
+  "dateTo": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)'),
+  "residence": zod.coerce.string().nullish().describe('neighborhood | shelter — beneficiary residence source; absent = both'),
+  "aidCondition": zod.coerce.string().nullish().describe('all | never_received | received | last_before — on the linked beneficiary'),
+  "lastAidBefore": zod.coerce.string().nullish().describe('YYYY-MM-DD (required when aidCondition=last_before)'),
+  "assistanceTypeMode": zod.coerce.string().nullish().describe('all | received_type | not_received_type — on the linked beneficiary'),
+  "assistanceTypeId": zod.coerce.number().nullish()
 })
 
 export const ExportPatientsResponseItem = zod.object({
@@ -274,7 +285,12 @@ export const ExportInjuredQueryParams = zod.object({
   "branchIds": zod.coerce.string().nullish().describe('Comma-separated branch IDs (admin only; ignored for branch managers)'),
   "dateFrom": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)'),
   "dateTo": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)'),
-  "injuryType": zod.coerce.string().nullish().describe('Injury severity filter (طفيفة | متوسطة | خطيرة)')
+  "injuryType": zod.coerce.string().nullish().describe('Injury severity filter (طفيفة | متوسطة | خطيرة)'),
+  "residence": zod.coerce.string().nullish().describe('neighborhood | shelter — beneficiary residence source; absent = both'),
+  "aidCondition": zod.coerce.string().nullish().describe('all | never_received | received | last_before — on the linked beneficiary'),
+  "lastAidBefore": zod.coerce.string().nullish().describe('YYYY-MM-DD (required when aidCondition=last_before)'),
+  "assistanceTypeMode": zod.coerce.string().nullish().describe('all | received_type | not_received_type — on the linked beneficiary'),
+  "assistanceTypeId": zod.coerce.number().nullish()
 })
 
 export const ExportInjuredResponseItem = zod.object({

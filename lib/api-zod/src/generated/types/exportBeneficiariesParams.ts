@@ -25,6 +25,11 @@ socialStatus?: string | null;
  */
 residencyStatus?: string | null;
 /**
+ * neighborhood | shelter — neighborhood residents (no shelterName) vs shelter/camp residents (has shelterName); absent = both
+ * @nullable
+ */
+residence?: string | null;
+/**
  * all | never_received | received | last_before
  * @nullable
  */
