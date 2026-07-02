@@ -45,8 +45,12 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
   const [lastAidBefore, setLastAidBefore] = useState("");
   const [assistanceTypeMode, setAssistanceTypeMode] = useState("all");
   const [assistanceTypeId, setAssistanceTypeId] = useState<string>("");
+  const [dateField, setDateField] = useState("assistance");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [ageFrom, setAgeFrom] = useState("");
+  const [ageTo, setAgeTo] = useState("");
+  const [injurySeverity, setInjurySeverity] = useState("all");
   const [isExporting, setIsExporting] = useState(false);
 
   const isBeneficiaries = exportType === "beneficiaries";
@@ -77,6 +81,7 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
       params.assistanceTypeMode = assistanceTypeMode;
       params.assistanceTypeId = Number(assistanceTypeId);
     }
+    if (dateFrom || dateTo) params.dateField = dateField;
     if (dateFrom) params.dateFrom = dateFrom;
     if (dateTo) params.dateTo = dateTo;
 
@@ -87,10 +92,16 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
   };
 
   const exportChildrenData = async (): Promise<number> => {
+    if (ageFrom !== "" && ageTo !== "" && Number(ageFrom) > Number(ageTo)) {
+      toast({ title: "نطاق عمر غير صحيح", description: "العمر الأدنى يجب أن يكون أقل من أو يساوي العمر الأقصى", variant: "destructive" });
+      return -1;
+    }
     const params: ExportChildrenParams = {};
     if (isAdmin && selectedBranches.length > 0) params.branchIds = selectedBranches.join(",");
     if (dateFrom) params.dateFrom = dateFrom;
     if (dateTo) params.dateTo = dateTo;
+    if (ageFrom !== "") params.ageFrom = Number(ageFrom);
+    if (ageTo !== "") params.ageTo = Number(ageTo);
     const data = await exportChildren(params);
     if (!data || data.length === 0) return 0;
     exportChildrenToXlsx(data);
@@ -102,6 +113,7 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
     if (isAdmin && selectedBranches.length > 0) params.branchIds = selectedBranches.join(",");
     if (dateFrom) params.dateFrom = dateFrom;
     if (dateTo) params.dateTo = dateTo;
+    if (injurySeverity !== "all") params.injuryType = injurySeverity;
     const data = await exportInjured(params);
     if (!data || data.length === 0) return 0;
     exportInjuredToXlsx(data);
@@ -171,15 +183,72 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
                 </SelectContent>
               </Select>
             </div>
+            {isBeneficiaries && (
+              <div className="space-y-2">
+                <Label>نوع التاريخ</Label>
+                <Select value={dateField} onValueChange={setDateField}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="assistance">تاريخ استلام المساعدة</SelectItem>
+                    <SelectItem value="registration">تاريخ التسجيل</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="space-y-2">
-              <Label>تاريخ التسجيل من</Label>
+              <Label>{isBeneficiaries ? "من تاريخ" : "تاريخ التسجيل من"}</Label>
               <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label>تاريخ التسجيل إلى</Label>
+              <Label>{isBeneficiaries ? "إلى تاريخ" : "تاريخ التسجيل إلى"}</Label>
               <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
             </div>
           </div>
+
+          {exportType === "children" && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>العمر من (بالسنوات)</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  placeholder="مثال: 1"
+                  value={ageFrom}
+                  onChange={(e) => setAgeFrom(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>العمر إلى (بالسنوات)</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  placeholder="مثال: 6"
+                  value={ageTo}
+                  onChange={(e) => setAgeTo(e.target.value)}
+                />
+              </div>
+              <p className="text-xs text-gray-500 md:col-span-2">
+                مثال: للأطفال أقل من سنة ضع العمر من 0 إلى 0، ومن سنة حتى 6 سنوات ضع من 1 إلى 6
+              </p>
+            </div>
+          )}
+
+          {exportType === "injured" && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>حالة الإصابة</Label>
+                <Select value={injurySeverity} onValueChange={setInjurySeverity}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">الكل</SelectItem>
+                    <SelectItem value="طفيفة">طفيفة</SelectItem>
+                    <SelectItem value="متوسطة">متوسطة</SelectItem>
+                    <SelectItem value="خطيرة">خطيرة</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
 
           {isAdmin && (
             <div className="space-y-2">

@@ -892,12 +892,17 @@ assistanceTypeMode?: string | null;
  */
 assistanceTypeId?: number | null;
 /**
- * YYYY-MM-DD — filter by registration date (createdAt) from this day (inclusive)
+ * registration | assistance — whether dateFrom/dateTo filter by registration date (createdAt) or by assistance received date (default registration)
+ * @nullable
+ */
+dateField?: string | null;
+/**
+ * YYYY-MM-DD — start of the date range (inclusive), applied per dateField
  * @nullable
  */
 dateFrom?: string | null;
 /**
- * YYYY-MM-DD — filter by registration date (createdAt) up to this day (inclusive)
+ * YYYY-MM-DD — end of the date range (inclusive), applied per dateField
  * @nullable
  */
 dateTo?: string | null;
@@ -919,6 +924,16 @@ dateFrom?: string | null;
  * @nullable
  */
 dateTo?: string | null;
+/**
+ * Minimum child age in full years (inclusive)
+ * @nullable
+ */
+ageFrom?: number | null;
+/**
+ * Maximum child age in full years (inclusive)
+ * @nullable
+ */
+ageTo?: number | null;
 };
 
 export type ExportPatientsParams = {
@@ -955,6 +970,11 @@ dateFrom?: string | null;
  * @nullable
  */
 dateTo?: string | null;
+/**
+ * Injury severity filter (طفيفة | متوسطة | خطيرة)
+ * @nullable
+ */
+injuryType?: string | null;
 };
 
 export type ListTransferRequestsParams = {

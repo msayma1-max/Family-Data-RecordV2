@@ -44,12 +44,17 @@ assistanceTypeMode?: string | null;
  */
 assistanceTypeId?: number | null;
 /**
- * YYYY-MM-DD — filter by registration date (createdAt) from this day (inclusive)
+ * registration | assistance — whether dateFrom/dateTo filter by registration date (createdAt) or by assistance received date (default registration)
+ * @nullable
+ */
+dateField?: string | null;
+/**
+ * YYYY-MM-DD — start of the date range (inclusive), applied per dateField
  * @nullable
  */
 dateFrom?: string | null;
 /**
- * YYYY-MM-DD — filter by registration date (createdAt) up to this day (inclusive)
+ * YYYY-MM-DD — end of the date range (inclusive), applied per dateField
  * @nullable
  */
 dateTo?: string | null;

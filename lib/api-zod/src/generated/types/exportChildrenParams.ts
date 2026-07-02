@@ -22,4 +22,14 @@ dateFrom?: string | null;
  * @nullable
  */
 dateTo?: string | null;
+/**
+ * Minimum child age in full years (inclusive)
+ * @nullable
+ */
+ageFrom?: number | null;
+/**
+ * Maximum child age in full years (inclusive)
+ * @nullable
+ */
+ageTo?: number | null;
 };

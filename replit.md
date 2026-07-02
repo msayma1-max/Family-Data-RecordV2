@@ -47,6 +47,7 @@
 - Public beneficiary registration (`POST /beneficiaries`) accepts nested `children`/`patients`/`injured`/`paymentAccounts` arrays and persists them transactionally; the granular `/children`, `/patients`, `/injured`, `/payment-accounts` POSTs stay staff-only (auth)
 - Beneficiaries have an optional `shelterName` (set by the shelter/camp registration portal)
 - Injured: `injuryType` holds severity (طفيفة/متوسطة/خطيرة), `injuryDetail` holds the type (بتر/شلل/فقد أطراف/فقد العين/كلاهما/أخرى), and `injuryDetailOther` is free-text used only when detail = أخرى
+- Export filters: beneficiaries export supports `dateField` (registration|assistance — assistance uses EXISTS on `assistances.date`); children export supports `ageFrom`/`ageTo` (full years, filtered in JS since `dateOfBirth` is free-text; unparseable DOBs excluded when the filter is active); injured export supports `injuryType` severity filter
 
 ## Product
 

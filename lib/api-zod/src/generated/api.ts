@@ -175,8 +175,9 @@ export const ExportBeneficiariesQueryParams = zod.object({
   "lastAidBefore": zod.coerce.string().nullish().describe('YYYY-MM-DD (required when aidCondition=last_before)'),
   "assistanceTypeMode": zod.coerce.string().nullish().describe('all | received_type | not_received_type'),
   "assistanceTypeId": zod.coerce.number().nullish(),
-  "dateFrom": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by registration date (createdAt) from this day (inclusive)'),
-  "dateTo": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by registration date (createdAt) up to this day (inclusive)')
+  "dateField": zod.coerce.string().nullish().describe('registration | assistance — whether dateFrom\/dateTo filter by registration date (createdAt) or by assistance received date (default registration)'),
+  "dateFrom": zod.coerce.string().nullish().describe('YYYY-MM-DD — start of the date range (inclusive), applied per dateField'),
+  "dateTo": zod.coerce.string().nullish().describe('YYYY-MM-DD — end of the date range (inclusive), applied per dateField')
 })
 
 export const ExportBeneficiariesResponseItem = zod.object({
@@ -217,7 +218,9 @@ export const ExportBeneficiariesResponse = zod.array(ExportBeneficiariesResponse
 export const ExportChildrenQueryParams = zod.object({
   "branchIds": zod.coerce.string().nullish().describe('Comma-separated branch IDs (admin only; ignored for branch managers)'),
   "dateFrom": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)'),
-  "dateTo": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)')
+  "dateTo": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)'),
+  "ageFrom": zod.coerce.number().nullish().describe('Minimum child age in full years (inclusive)'),
+  "ageTo": zod.coerce.number().nullish().describe('Maximum child age in full years (inclusive)')
 })
 
 export const ExportChildrenResponseItem = zod.object({
@@ -270,7 +273,8 @@ export const ExportPatientsResponse = zod.array(ExportPatientsResponseItem)
 export const ExportInjuredQueryParams = zod.object({
   "branchIds": zod.coerce.string().nullish().describe('Comma-separated branch IDs (admin only; ignored for branch managers)'),
   "dateFrom": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)'),
-  "dateTo": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)')
+  "dateTo": zod.coerce.string().nullish().describe('YYYY-MM-DD — filter by beneficiary registration date (inclusive)'),
+  "injuryType": zod.coerce.string().nullish().describe('Injury severity filter (طفيفة | متوسطة | خطيرة)')
 })
 
 export const ExportInjuredResponseItem = zod.object({

@@ -22,4 +22,9 @@ dateFrom?: string | null;
  * @nullable
  */
 dateTo?: string | null;
+/**
+ * Injury severity filter (طفيفة | متوسطة | خطيرة)
+ * @nullable
+ */
+injuryType?: string | null;
 };

@@ -189,14 +189,19 @@ paths:
           in: query
           schema:
             type: ["integer", "null"]
+        - name: dateField
+          in: query
+          description: registration | assistance — whether dateFrom/dateTo filter by registration date (createdAt) or by assistance received date (default registration)
+          schema:
+            type: ["string", "null"]
         - name: dateFrom
           in: query
-          description: YYYY-MM-DD — filter by registration date (createdAt) from this day (inclusive)
+          description: YYYY-MM-DD — start of the date range (inclusive), applied per dateField
           schema:
             type: ["string", "null"]
         - name: dateTo
           in: query
-          description: YYYY-MM-DD — filter by registration date (createdAt) up to this day (inclusive)
+          description: YYYY-MM-DD — end of the date range (inclusive), applied per dateField
           schema:
             type: ["string", "null"]
       responses:
@@ -230,6 +235,16 @@ paths:
           description: YYYY-MM-DD — filter by beneficiary registration date (inclusive)
           schema:
             type: ["string", "null"]
+        - name: ageFrom
+          in: query
+          description: Minimum child age in full years (inclusive)
+          schema:
+            type: ["integer", "null"]
+        - name: ageTo
+          in: query
+          description: Maximum child age in full years (inclusive)
+          schema:
+            type: ["integer", "null"]
       responses:
         "200":
           description: Children rows
@@ -290,6 +305,11 @@ paths:
         - name: dateTo
           in: query
           description: YYYY-MM-DD — filter by beneficiary registration date (inclusive)
+          schema:
+            type: ["string", "null"]
+        - name: injuryType
+          in: query
+          description: Injury severity filter (طفيفة | متوسطة | خطيرة)
           schema:
             type: ["string", "null"]
       responses:

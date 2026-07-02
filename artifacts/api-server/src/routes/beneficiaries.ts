@@ -457,6 +457,7 @@ router.get("/beneficiaries/export", requireAuth, async (req, res): Promise<void>
     lastAidBefore,
     assistanceTypeMode,
     assistanceTypeId,
+    dateField,
     dateFrom,
     dateTo,
   } = parsed.data;
@@ -491,13 +492,6 @@ router.get("/beneficiaries/export", requireAuth, async (req, res): Promise<void>
   if (socialStatus) conditions.push(eq(beneficiariesTable.socialStatus, socialStatus));
   if (residencyStatus) conditions.push(eq(beneficiariesTable.residencyStatus, residencyStatus));
 
-  const dateRange = buildCreatedAtRange(dateFrom, dateTo);
-  if (dateRange === "invalid") {
-    res.status(400).json({ error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" });
-    return;
-  }
-  conditions.push(...dateRange);
-
   // Correlated subquery over assistances for the current beneficiary row.
   const correlated = (extra?: SQL) =>
     db
@@ -508,6 +502,28 @@ router.get("/beneficiaries/export", requireAuth, async (req, res): Promise<void>
           ? and(eq(assistancesTable.beneficiaryId, beneficiariesTable.id), extra)
           : eq(assistancesTable.beneficiaryId, beneficiariesTable.id)
       );
+
+  // Date range: filter by registration date (createdAt) or by assistance
+  // received date (at least one assistance within the range), per dateField.
+  if (dateField === "assistance") {
+    if ((dateFrom && !isValidDate(dateFrom)) || (dateTo && !isValidDate(dateTo))) {
+      res.status(400).json({ error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" });
+      return;
+    }
+    const assistDateConds: SQL[] = [];
+    if (dateFrom) assistDateConds.push(gte(assistancesTable.date, dateFrom));
+    if (dateTo) assistDateConds.push(lte(assistancesTable.date, dateTo));
+    if (assistDateConds.length > 0) {
+      conditions.push(exists(correlated(and(...assistDateConds))));
+    }
+  } else {
+    const dateRange = buildCreatedAtRange(dateFrom, dateTo);
+    if (dateRange === "invalid") {
+      res.status(400).json({ error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" });
+      return;
+    }
+    conditions.push(...dateRange);
+  }
 
   if (aidCondition === "never_received") {
     conditions.push(notExists(correlated()));
@@ -596,7 +612,11 @@ router.get("/beneficiaries/export/children", requireAuth, async (req, res): Prom
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const { branchIds, dateFrom, dateTo } = parsed.data;
+  const { branchIds, dateFrom, dateTo, ageFrom, ageTo } = parsed.data;
+  if (ageFrom != null && ageTo != null && ageFrom > ageTo) {
+    res.status(400).json({ error: "نطاق العمر غير صحيح: العمر الأدنى يجب أن يكون أقل من أو يساوي العمر الأقصى" });
+    return;
+  }
   const where = buildSubEntityWhere((req as any).user, branchIds, dateFrom, dateTo);
   if (where === "invalid") {
     res.status(400).json({ error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" });
@@ -621,8 +641,35 @@ router.get("/beneficiaries/export/children", requireAuth, async (req, res): Prom
     .leftJoin(branchesTable, eq(beneficiariesTable.branchId, branchesTable.id))
     .where(where.clause)
     .orderBy(desc(beneficiariesTable.createdAt));
-  res.json(rows.map((r) => ({ ...r, registeredAt: r.registeredAt?.toISOString() ?? null })));
+
+  // Age filter is applied in JS: dateOfBirth is a free-text column, so parsing
+  // and computing full years here is safer than SQL casts on dirty data.
+  // When an age filter is active, rows without a valid birth date are excluded.
+  const filtered =
+    ageFrom == null && ageTo == null
+      ? rows
+      : rows.filter((r) => {
+          const age = ageInFullYears(r.dateOfBirth);
+          if (age == null) return false;
+          if (ageFrom != null && age < ageFrom) return false;
+          if (ageTo != null && age > ageTo) return false;
+          return true;
+        });
+  res.json(filtered.map((r) => ({ ...r, registeredAt: r.registeredAt?.toISOString() ?? null })));
 });
+
+// Computes age in completed years from a YYYY-MM-DD-ish date string.
+// Returns null when the value is missing or unparseable.
+function ageInFullYears(dateOfBirth: string | null): number | null {
+  if (!dateOfBirth) return null;
+  const dob = new Date(dateOfBirth);
+  if (Number.isNaN(dob.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - dob.getFullYear();
+  const monthDiff = now.getMonth() - dob.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < dob.getDate())) age--;
+  return age < 0 ? null : age;
+}
 
 // Export patients with beneficiary context. Registered before "/beneficiaries/:id".
 router.get("/beneficiaries/export/patients", requireAuth, async (req, res): Promise<void> => {
@@ -665,7 +712,7 @@ router.get("/beneficiaries/export/injured", requireAuth, async (req, res): Promi
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const { branchIds, dateFrom, dateTo } = parsed.data;
+  const { branchIds, dateFrom, dateTo, injuryType } = parsed.data;
   const where = buildSubEntityWhere((req as any).user, branchIds, dateFrom, dateTo);
   if (where === "invalid") {
     res.status(400).json({ error: "يجب تحديد تاريخ صحيح بصيغة YYYY-MM-DD" });
@@ -675,6 +722,12 @@ router.get("/beneficiaries/export/injured", requireAuth, async (req, res): Promi
     res.json([]);
     return;
   }
+  const severityCond = injuryType ? eq(injuredTable.injuryType, injuryType) : undefined;
+  const whereClause = severityCond
+    ? where.clause
+      ? and(where.clause, severityCond)
+      : severityCond
+    : where.clause;
   const rows = await db
     .select({
       ...beneficiaryContextColumns,
@@ -689,7 +742,7 @@ router.get("/beneficiaries/export/injured", requireAuth, async (req, res): Promi
     .from(injuredTable)
     .innerJoin(beneficiariesTable, eq(injuredTable.beneficiaryId, beneficiariesTable.id))
     .leftJoin(branchesTable, eq(beneficiariesTable.branchId, branchesTable.id))
-    .where(where.clause)
+    .where(whereClause)
     .orderBy(desc(beneficiariesTable.createdAt));
   res.json(rows.map((r) => ({ ...r, registeredAt: r.registeredAt?.toISOString() ?? null })));
 });
