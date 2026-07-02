@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Download, Loader2 } from "lucide-react";
+import { Download, Loader2, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   exportBeneficiariesToXlsx,
@@ -170,19 +170,44 @@ export default function ExportBeneficiariesPage({ isAdmin = false }: ExportBenef
           <CardTitle className="text-lg">فلاتر التصدير</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label>نوع التصدير</Label>
-              <Select value={exportType} onValueChange={(v) => setExportType(v as ExportType)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="beneficiaries">المستفيدون</SelectItem>
-                  <SelectItem value="children">الأطفال</SelectItem>
-                  <SelectItem value="injured">الجرحى</SelectItem>
-                  <SelectItem value="patients">المرضى والمصابون</SelectItem>
-                </SelectContent>
-              </Select>
+          <div className="space-y-2">
+            <Label>نوع التصدير</Label>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { value: "beneficiaries", label: "المستفيدون" },
+                  { value: "children", label: "الأطفال" },
+                  { value: "injured", label: "الجرحى" },
+                  { value: "patients", label: "المرضى والمصابون" },
+                ] as { value: ExportType; label: string }[]
+              ).map((t) => (
+                <Button
+                  key={t.value}
+                  type="button"
+                  variant={exportType === t.value ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setExportType(t.value)}
+                >
+                  {t.label}
+                </Button>
+              ))}
             </div>
+          </div>
+
+          {!isBeneficiaries && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-gray-600"
+              onClick={() => setExportType("beneficiaries")}
+            >
+              <ArrowRight className="ml-1 h-4 w-4" />
+              العودة لفلاتر تصدير المستفيدين
+            </Button>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {isBeneficiaries && (
               <div className="space-y-2">
                 <Label>نوع التاريخ</Label>
